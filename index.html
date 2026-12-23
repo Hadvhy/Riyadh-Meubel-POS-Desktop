@@ -705,16 +705,12 @@ function setStokCat(c){stokCat=c;go('stok')}
 P.stok=()=>{
   const cats=getAllKategori();
   const dipakai=['Semua',...new Set(DB.Produk.map(p=>p.kategori).filter(Boolean))];
-  const ringkas=dipakai.filter(c=>c!=='Semua').map(c=>{
-    const list=DB.Produk.filter(p=>p.kategori===c);
-    const totalStok=sum(list,p=>+p.stok||0), menipis=list.filter(p=>+p.stok<=+p.min).length;
-    return '<tr><td>'+E(c)+'<td>'+list.length+'<td>'+totalStok+'<td style="'+(menipis?'color:var(--red);font-weight:600':'')+'">'+menipis+'</tr>';
-  }).join('')||'<tr><td colspan="4" style="color:var(--muted)">Belum ada produk berkategori.</td></tr>';
   const chips=dipakai.map(c=>'<button class="chip '+(c===stokCat?'active':'')+'" onclick="setStokCat(\''+E(c)+'\')">'+E(c)+'</button>').join('');
   const list=DB.Produk.filter(p=>stokCat==='Semua'||p.kategori===stokCat);
-  return '<div class="card"><h3>Ringkasan Stok per Kategori</h3><div class="table-wrap"><table><tr><th>Kategori<th>Jumlah Produk<th>Total Stok<th>Stok Menipis</tr>'+ringkas+'</table></div></div>'+
-  '<div class="card"><h3>Tambah Produk</h3><div class="row"><input id="pk" placeholder="Kode"><input id="pn" placeholder="Nama produk"><input id="pc" list="katList" placeholder="Kategori (pilih atau ketik baru)"></div><datalist id="katList">'+cats.map(c=>'<option value="'+E(c)+'">').join('')+'</datalist><div class="row"><input id="pb" type="text" inputmode="numeric" placeholder="Harga beli" oninput="liveRibuan(this)"><input id="pj" type="text" inputmode="numeric" placeholder="Harga jual" oninput="liveRibuan(this)"><input id="ps" type="number" placeholder="Stok awal"><input id="pm" type="number" placeholder="Stok minimum"></div><button class="btn" onclick="addProduk()">Simpan Produk</button></div>'+
-  '<div class="card"><div class="chips" style="margin-bottom:12px">'+chips+'</div><div class="table-wrap"><table><tr><th>Kode<th>Nama<th>Kategori<th>Beli<th>Jual<th>Stok<th></tr>'+list.map(p=>'<tr><td>'+E(p.kode)+'<td>'+E(p.nama)+'<td>'+E(p.kategori)+'<td>'+(bos()?R(p.harga_beli)+' · ':'')+E(kodeHarga(p))+'<td>'+(bos()?R(p.harga_jual)+' · ':'')+E(kodeJual(p))+'<td style="'+(p.stok<=p.min?'color:var(--red);font-weight:600':'')+'">'+p.stok+'<td><button class="btn o" onclick="opname(\''+p.id+'\')">Opname</button> <button class="btn o" onclick="editP(\''+p.id+'\')">Ubah</button> <button class="btn x" onclick="delP(\''+p.id+'\')">Hapus</button></tr>').join('')||'<tr><td colspan="7" style="color:var(--muted)">Belum ada produk.</td></tr>'+'</table></div></div>';
+  const menipis=DB.Produk.filter(p=>+p.stok<2);
+  return '<div class="card"><h3>Tambah Produk</h3><div class="row"><input id="pk" placeholder="Kode"><input id="pn" placeholder="Nama produk"><input id="pc" list="katList" placeholder="Kategori (pilih atau ketik baru)"></div><datalist id="katList">'+cats.map(c=>'<option value="'+E(c)+'">').join('')+'</datalist><div class="row"><input id="pb" type="text" inputmode="numeric" placeholder="Harga beli" oninput="liveRibuan(this)"><input id="pj" type="text" inputmode="numeric" placeholder="Harga jual" oninput="liveRibuan(this)"><input id="ps" type="number" placeholder="Stok awal"><input id="pm" type="number" placeholder="Stok minimum"></div><button class="btn" onclick="addProduk()">Simpan Produk</button></div>'+
+  '<div class="card"><div class="chips" style="margin-bottom:12px">'+chips+'</div><div class="table-wrap"><table><tr><th>Kode<th>Nama<th>Kategori<th>Beli<th>Jual<th>Stok<th></tr>'+list.map(p=>'<tr><td>'+E(p.kode)+'<td>'+E(p.nama)+'<td>'+E(p.kategori)+'<td>'+(bos()?R(p.harga_beli)+' · ':'')+E(kodeHarga(p))+'<td>'+(bos()?R(p.harga_jual)+' · ':'')+E(kodeJual(p))+'<td style="'+(p.stok<=p.min?'color:var(--red);font-weight:600':'')+'">'+p.stok+'<td><button class="btn o" onclick="opname(\''+p.id+'\')">Opname</button> <button class="btn o" onclick="editP(\''+p.id+'\')">Ubah</button> <button class="btn x" onclick="delP(\''+p.id+'\')">Hapus</button></tr>').join('')||'<tr><td colspan="7" style="color:var(--muted)">Belum ada produk.</td></tr>'+'</table></div></div>'+
+  '<div class="card"><h3>Stok Menipis (di bawah 2)</h3><div class="table-wrap"><table><tr><th>Kode<th>Nama<th>Kategori<th>Stok<th></tr>'+menipis.map(p=>'<tr><td>'+E(p.kode)+'<td>'+E(p.nama)+'<td>'+E(p.kategori)+'<td style="color:var(--red);font-weight:600">'+p.stok+'<td><button class="btn o" onclick="opname(\''+p.id+'\')">Opname</button></tr>').join('')||'<tr><td colspan="5" style="color:var(--muted)">Semua stok masih di atas 2.</td></tr>'+'</table></div></div>';
 };
 function addProduk(){const g=i=>document.getElementById(i).value.trim();if(!g('pn'))return alert('Nama wajib');const kat=g('pc');if(kat && !getAllKategori().includes(kat)){S.kategoriTambahan=S.kategoriTambahan||[];if(!S.kategoriTambahan.includes(kat)){S.kategoriTambahan.push(kat);saveS();syncSettings(true)}}DB.Produk.push({id:uid(),kode:g('pk'),nama:g('pn'),kategori:kat,harga_beli:angka(g('pb')),harga_jual:angka(g('pj')),stok:+g('ps')||0,min:+g('pm')||0});sync('Produk');go('stok')}
 async function opname(id){const p=DB.Produk.find(x=>x.id===id);const v=await isi('Stok fisik "'+p.nama+'" (tercatat '+p.stok+'):',p.stok);if(v==null||v==='')return;p.stok=+v;sync('Produk');go('stok')}
@@ -725,9 +721,10 @@ P.biaya=()=>'<div class="card"><div class="row"><input id="bk" placeholder="Kete
 function addBiaya(){const j=angka(document.getElementById('bj').value);if(!j)return alert('Isi jumlah');DB.Pengeluaran.push({id:uid(),tgl:today(),ket:document.getElementById('bk').value,jumlah:j});sync('Pengeluaran');go('biaya')}
 function delBiaya(id){DB.Pengeluaran=DB.Pengeluaran.filter(x=>x.id!==id);sync('Pengeluaran');go('biaya')}
 
+let RD1=today().slice(0,8)+'01',RD2=today();
 P.riwayat=()=>{
-  const list=DB.Penjualan.slice().reverse().slice(0,300);
-  return '<div class="card"><h3>Riwayat Penjualan</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">Hanya bisa dilihat dan dicetak. Bila ada data yang salah, hubungi pemilik.</p><div class="table-wrap"><table><tr><th>No<th>Tanggal<th>Pelanggan<th>Metode<th class="right">Total<th></tr>'+
+  const list=DB.Penjualan.filter(x=>x.tgl>=RD1&&x.tgl<=RD2).slice().reverse().slice(0,300);
+  return '<div class="card"><h3>Riwayat Penjualan</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">Hanya bisa dilihat dan dicetak. Bila ada data yang salah, hubungi pemilik.</p><div class="row"><input type="date" value="'+RD1+'" onchange="RD1=this.value;go(\'riwayat\')"><input type="date" value="'+RD2+'" onchange="RD2=this.value;go(\'riwayat\')"></div><div class="table-wrap"><table><tr><th>No<th>Tanggal<th>Pelanggan<th>Metode<th class="right">Total<th></tr>'+
   list.map(x=>'<tr><td>'+x.no+'<td>'+x.tgl+'<td>'+E(x.pelanggan)+'<td>'+x.metode+'<td class="right">'+R(x.total)+'<td><button class="btn o" onclick="reprint(\''+x.id+'\')">Cetak Nota</button></tr>').join('')||'<tr><td colspan="6" style="color:var(--muted)">Belum ada transaksi.</td></tr>'+
   '</table></div></div>';
 };
@@ -773,14 +770,28 @@ P.lap=()=>{
   const lk=sum(J,x=>sum(x.items,i=>(i.harga-i.modal)*i.qty)-x.diskon);
   const bx=sum(DB.Pengeluaran.filter(f),x=>x.jumlah);
   const bl=sum(DB.Pembelian.filter(f),x=>x.total);
-  return '<div class="card"><div class="row"><input type="date" value="'+D1+'" onchange="D1=this.value;go(\'lap\')"><input type="date" value="'+D2+'" onchange="D2=this.value;go(\'lap\')"></div></div>'+
-  '<div class="stats"><div class="stat"><div class="stat-top">Omzet</div><strong>'+R(om)+'</strong></div><div class="stat"><div class="stat-top">Laba Kotor</div><strong>'+R(lk)+'</strong></div><div class="stat"><div class="stat-top">Pembelian Stok</div><strong>'+R(bl)+'</strong></div><div class="stat"><div class="stat-top">Pengeluaran</div><strong>'+R(bx)+'</strong></div><div class="stat"><div class="stat-top">Laba Bersih</div><strong>'+R(lk-bx)+'</strong></div></div>'+
+  return '<div class="card"><h3>Laporan Keuangan</h3><div class="row"><input type="date" value="'+D1+'" onchange="D1=this.value;go(\'lap\')"><input type="date" value="'+D2+'" onchange="D2=this.value;go(\'lap\')"><button class="btn" style="flex:none" onclick="cetakLaporan()">🖨 Cetak Laporan</button></div>'+
+  '<div class="stats"><div class="stat"><div class="stat-top">Omzet</div><strong>'+R(om)+'</strong></div><div class="stat"><div class="stat-top">Laba Kotor</div><strong>'+R(lk)+'</strong></div><div class="stat"><div class="stat-top">Pembelian Stok</div><strong>'+R(bl)+'</strong></div><div class="stat"><div class="stat-top">Pengeluaran</div><strong>'+R(bx)+'</strong></div><div class="stat"><div class="stat-top">Laba Bersih</div><strong>'+R(lk-bx)+'</strong></div></div></div>'+
   (EJ?editJualForm():'')+
-  '<div class="card"><h3>Transaksi Penjualan</h3><div class="table-wrap"><table><tr><th>No<th>Tanggal<th>Pelanggan<th>Metode<th class="right">Total<th></tr>'+
+  '<div class="card"><h3>Riwayat Transaksi Penjualan</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">Daftar per transaksi, terpisah dari ringkasan Laporan Keuangan di atas.</p><div class="table-wrap"><table><tr><th>No<th>Tanggal<th>Pelanggan<th>Metode<th class="right">Total<th></tr>'+
   J.slice().reverse().map(x=>'<tr><td>'+x.no+'<td>'+x.tgl+'<td>'+E(x.pelanggan)+'<td>'+x.metode+'<td class="right">'+R(x.total)+'<td><button class="btn o" onclick="reprint(\''+x.id+'\')">Cetak</button> <button class="btn o" onclick="bukaEditJual(\''+x.id+'\')">Ubah</button></tr>').join('')||'<tr><td colspan="6" style="color:var(--muted)">Tidak ada transaksi.</td></tr>'+
   '</table></div></div>';
 };
 function reprint(id){lastReceipt=DB.Penjualan.find(x=>x.id===id);if(lastReceipt)printReceipt()}
+function cetakLaporan(){
+  const f=x=>x.tgl>=D1&&x.tgl<=D2;
+  const J=DB.Penjualan.filter(f);
+  const om=sum(J,x=>x.total), lk=sum(J,x=>sum(x.items,i=>(i.harga-i.modal)*i.qty)-x.diskon);
+  const bl=sum(DB.Pembelian.filter(f),x=>x.total), bx=sum(DB.Pengeluaran.filter(f),x=>x.jumlah);
+  const baris=(l,v,tebal)=>'<tr><td'+(tebal?' style="font-weight:700"':'')+'>'+l+'<td style="text-align:right'+(tebal?';font-weight:700':'')+'">'+R(v)+'</tr>';
+  const tgl=t=>new Date(t).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+  cetakHTML('<html><head><title>Laporan Keuangan</title><style>body{font:13px/1.5 Arial,sans-serif;max-width:620px;margin:24px auto;color:#222}h1{font-size:18px;margin:0 0 2px}h2{font-size:15px;margin:18px 0 8px;border-bottom:2px solid #333;padding-bottom:4px}p{margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:6px 4px;border-bottom:1px solid #ddd}tr:last-child td{border-top:2px solid #333;border-bottom:none}.head{display:flex;gap:14px;align-items:center;margin-bottom:10px}.head img{width:56px;height:56px;object-fit:cover;border-radius:8px}</style></head><body>'+
+  '<div class="head">'+(S.logo?'<img src="'+S.logo+'">':'')+'<div><h1>'+E(S.nama||'Riyadh Meubel')+'</h1><p>'+E(S.alamat||'')+'</p><p>'+E(S.telp||'')+'</p></div></div>'+
+  '<h2>LAPORAN KEUANGAN</h2><p>Periode: '+tgl(D1)+' s/d '+tgl(D2)+'</p>'+
+  '<table>'+baris('Omzet (Total Penjualan)',om)+baris('Laba Kotor',lk)+baris('Pembelian Stok',bl)+baris('Pengeluaran',bx)+baris('Laba Bersih',lk-bx,true)+'</table>'+
+  '<p style="margin-top:22px;color:#777;font-size:11px">Dicetak '+tgl(today())+' oleh '+E(window.CURRENT?.nama||'-')+'. Rincian per transaksi ada di Riwayat Transaksi Penjualan.</p>'+
+  '</body></html>');
+}
 
 P.set=()=>'<div class="card"><h3>Profil Toko</h3><div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><div><label style="font-size:10px;color:var(--muted)">LOGO TOKO</label><div class="logo-preview" id="logoPrev">'+(S.logo?'<img src="'+S.logo+'">':'<span style="color:var(--muted);font-size:12px">Belum ada logo</span>')+'</div><input type="file" accept="image/*" style="margin-top:8px;font-size:12px" onchange="uploadLogo(this)">'+(S.logo?'<button class="btn x" style="margin-top:6px" onclick="S.logo=\'\';saveS();syncSettings();go(\'set\')">Hapus Logo</button>':'')+'</div><div style="flex:1;min-width:250px"><div class="row"><input id="sn" placeholder="Nama toko" value="'+E(S.nama)+'"></div><div class="row"><input id="sa" placeholder="Alamat" value="'+E(S.alamat)+'"></div><div class="row"><input id="st" placeholder="Telepon / WhatsApp" value="'+E(S.telp||'')+'"></div><div class="row"><input id="ss" placeholder="Slogan / tagline" value="'+E(S.slogan||'')+'"></div></div></div><div class="row" style="margin-top:12px"><button class="btn" onclick="simpanSet()">Simpan Pengaturan</button></div></div>';
 function uploadLogo(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{shrinkLogo(r.result,out=>{if(!out){alert('Logo tidak bisa diproses atau terlalu kompleks. Gunakan gambar yang lebih sederhana.');return}S.logo=out;saveS();syncSettings();go('set');toast('Logo diunggah')})};r.readAsDataURL(f)}
