@@ -181,48 +181,6 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 </head>
 <body>
 
-<script>
-// Standalone login - always available
-window.doLogin = function(){
-  try {
-    var u = (document.getElementById('loginUser').value || '').trim().toLowerCase();
-    var p = document.getElementById('loginPass').value || '';
-    var err = document.getElementById('loginError');
-    var hardUsers = [
-      {username:'pemilik', password:'pemilik', nama:'Pemilik', role:'pemilik', id:'1'},
-      {username:'kasir', password:'kasir', nama:'Kasir', role:'kasir', id:'2'},
-      {username:'gudang', password:'gudang', nama:'Gudang', role:'gudang', id:'3'}
-    ];
-    var user = hardUsers.find(function(x){ return x.username === u && x.password === p; });
-    if(!user){
-      if(err){ err.textContent = 'Username atau password salah'; err.style.display = 'block'; }
-      return;
-    }
-    if(err) err.style.display = 'none';
-    window.CURRENT = user;
-    try { sessionStorage.setItem('currentUser', JSON.stringify(user)); } catch(e){}
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('app').style.display = 'grid';
-    // Delay a bit so main script functions are ready
-    setTimeout(function(){
-      if(typeof buildNav === 'function') buildNav();
-      if(typeof updateBrand === 'function') updateBrand();
-      if(typeof go === 'function'){
-        var first = 'dash';
-        if(typeof getAllowedMenu === 'function'){
-          var m = getAllowedMenu();
-          if(m && m.length) first = m[0].id;
-        }
-        go(first);
-      }
-      if(typeof toast === 'function') toast('Selamat datang, ' + user.nama);
-    }, 50);
-  } catch(e) {
-    alert('Login error: ' + e.message);
-  }
-};
-</script>
-
 <!-- LOGIN SCREEN -->
 <div class="login-screen" id="loginScreen">
   <div class="login-container">
@@ -249,6 +207,7 @@ window.doLogin = function(){
         <span class="icon">🔒</span>
         <input type="password" placeholder="Masukkan password" id="loginPass" autocomplete="current-password" >
       </div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:0 0 12px;cursor:pointer"><input type="checkbox" id="lihatPass" onchange="document.getElementById('loginPass').type=this.checked?'text':'password'"> Tampilkan password</label>
       <div class="login-row">
         <label class="remember"><input type="checkbox" id="rememberMe"> Ingat saya</label>
         <a href="#" onclick="alert('Hubungi pemilik untuk reset password');return false">Lupa Password?</a>
@@ -300,7 +259,8 @@ window.doLogin = function(){
 const $=s=>document.querySelector(s);
 const R=n=>'Rp '+Math.round(+n||0).toLocaleString('id-ID');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const today=()=>new Date().toISOString().slice(0,10);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
 const E=function(s){s=String(s==null?"":s);var amp=String.fromCharCode(38)+"amp;",lt=String.fromCharCode(38)+"lt;",gt=String.fromCharCode(38)+"gt;",quot=String.fromCharCode(38)+"quot;",apos=String.fromCharCode(38)+"#39;";return s.replace(/&/g,amp).replace(/</g,lt).replace(/>/g,gt).replace(/"/g,quot).replace(/'/g,apos);};
 const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
 
@@ -335,20 +295,23 @@ function normDB(){
   DB.Pengeluaran=DB.Pengeluaran.map(x=>({...x,tgl:normTgl(x.tgl)}));
 }
 normDB();
-const DEFAULT_USERS = [
-  {id:'1',username:'pemilik',password:'pemilik',nama:'Pemilik',role:'pemilik'},
-  {id:'2',username:'kasir',password:'kasir',nama:'Kasir',role:'kasir'},
-  {id:'3',username:'gudang',password:'gudang',nama:'Gudang',role:'gudang'}
-];
-let USERS = DEFAULT_USERS.slice();
-try {
-  const saved = JSON.parse(localStorage.getItem('users')||'null');
-  if(Array.isArray(saved) && saved.length > 0) USERS = saved;
-  else localStorage.setItem('users', JSON.stringify(USERS));
-} catch(e) {
-  localStorage.setItem('users', JSON.stringify(USERS));
-}
-window.CURRENT=JSON.parse(sessionStorage.getItem('currentUser')||'null');
+let USERS=[];
+try{USERS=(JSON.parse(localStorage.getItem('users')||'[]')||[]).map(({password,...u})=>u)}catch(e){}
+localStorage.setItem('users',JSON.stringify(USERS)); localStorage.removeItem('db_prev');
+const tok=()=>sessionStorage.getItem('token')||'';
+const _fetch=window.fetch.bind(window);
+window.fetch=async(url,opt={})=>{
+  if(!S.url||!String(url).startsWith(S.url)) return _fetch(url,opt);
+  const q=new URL(url).searchParams, baca=!opt.body;
+  const body=baca?{action:'read',sheet:q.get('sheet'),limit:q.get('limit')}:JSON.parse(opt.body);
+  const token=tok(); if(body.action!=='login') body.token=token;
+  const res=await _fetch(S.url,{method:'POST',body:JSON.stringify(body),signal:opt.signal});
+  const j=await res.clone().json();
+  if(j.status==='auth'&&token){sessionStorage.clear();alert(j.message);location.reload()}
+  if(baca&&j.status) throw new Error(j.message);
+  return res;
+};
+window.CURRENT=tok()?JSON.parse(sessionStorage.getItem('currentUser')||'null'):null;
 
 let C=[],K={pelanggan:'',diskon:0,metode:'Tunai',bayar:0};
 let B=[],V={supplier:''};
@@ -376,7 +339,7 @@ function getAllowedMenu(){
   return ALL_MENU.filter(m=>m.roles.includes(window.CURRENT.role));
 }
 
-function saveUsers(){localStorage.setItem('users',JSON.stringify(USERS))}
+function saveUsers(){localStorage.setItem('users',JSON.stringify(USERS.map(({password,...u})=>u)))}
 const isDirty=k=>localStorage.getItem('dirty_'+k)==='1';
 const setDirty=(k,v)=>{try{v?localStorage.setItem('dirty_'+k,'1'):localStorage.removeItem('dirty_'+k)}catch(e){}};
 async function syncUsers(force){
@@ -385,9 +348,9 @@ async function syncUsers(force){
   setDirty('Users',true);
   try{
     const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({sheet:'Users',rows:USERS,force:force===true})})).json();
-    if(j.status==='ok'){setDirty('Users',false);localStorage.setItem('usersSynced','1');toast('User tersimpan ke Spreadsheet')}
+    if(j.status==='ok'){USERS.forEach(u=>delete u.password);setDirty('Users',false);localStorage.setItem('usersSynced','1');toast('User tersimpan ke Spreadsheet')}
     else toast('Sinkron user ditolak: '+(j.message||'periksa spreadsheet'));
-  }catch(e){toast('Gagal sync user, tersimpan lokal')}
+  }catch(e){setDirty('Users',false);alert('Gagal menyimpan pengguna. Ulangi saat online.')}
 }
 function saveDB(){localStorage.setItem('db',JSON.stringify(DB))}
 function saveS(){localStorage.setItem('set',JSON.stringify(S));updateBrand()}
@@ -399,27 +362,61 @@ function getAllKategori(){
 
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(window._t);window._t=setTimeout(()=>t.style.display='none',2400)}
 
-async function sync(sh,force){
-  saveDB();if(!S.url)return;
-  setDirty(sh,true);
-  try{
-    const rows=(DB[sh]||[]).map(r=>Array.isArray(r.items)?{...r,items:JSON.stringify(r.items)}:r);
-    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({sheet:sh,rows,force:force===true})})).json();
-    if(j.status==='ok'){setDirty(sh,false);toast('Tersimpan ke Spreadsheet')}
-    else if(j.status==='rejected') toast('Ditolak: data di perangkat ini lebih sedikit dari spreadsheet. Keluar lalu login ulang untuk mengambil data terbaru.');
-    else toast('Gagal simpan '+sh+': '+(j.message||'kesalahan server'));
-  }catch(e){toast('Gagal sinkron, data aman di perangkat')}
+const DATA=['Produk','Penjualan','Pembelian','Pengeluaran','Pelanggan','Supplier','Pengiriman'];
+const salin=v=>JSON.parse(JSON.stringify(v));
+let BASE=JSON.parse(localStorage.getItem('base')||'null')||salin(DB);
+let OUT=JSON.parse(localStorage.getItem('outbox')||'[]'), SEQ=0, FLUSH=null;
+const simpanAntrean=()=>{localStorage.setItem('base',JSON.stringify(BASE));localStorage.setItem('outbox',JSON.stringify(OUT))};
+simpanAntrean();
+function selisih(sh){
+  const lama=new Map((BASE[sh]||[]).map(r=>[String(r.id),r])), ups=[];
+  (DB[sh]||[]).forEach(r=>{
+    const o=lama.get(String(r.id)); lama.delete(String(r.id));
+    if(!o) return ups.push({...r,n:1});
+    const u={id:r.id}; let ubah=false;
+    Object.keys(r).forEach(k=>{
+      if(JSON.stringify(r[k])===JSON.stringify(o[k])) return;
+      ubah=true;
+      if(sh==='Produk'&&k==='stok') u.d=(+r.stok||0)-(+o.stok||0); else u[k]=r[k];
+    });
+    if(ubah) ups.push(u);
+  });
+  return {ups,del:[...lama.keys()]};
 }
+function sync(sh,force){
+  saveDB();
+  let op;
+  if(force){OUT=OUT.filter(x=>x.sheet!==sh);op={sheet:sh,force:true,rows:salin(DB[sh])}}
+  else{const d=selisih(sh);if(!d.ups.length&&!d.del.length)return;op={sheet:sh,opId:uid()+uid(),...salin(d)}}
+  BASE[sh]=salin(DB[sh]); OUT.push(op); SEQ++; simpanAntrean();
+  return flush();
+}
+function flush(){
+  if(!S.url||!tok()) return Promise.resolve();
+  return FLUSH||(FLUSH=(async()=>{
+    for(let i=0;i<OUT.length;){
+      const op=OUT[i];
+      try{
+        const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify(op)})).json();
+        if(j.status==='ok'){const n=OUT.indexOf(op);if(n>-1)OUT.splice(n,1);simpanAntrean();continue}
+        toast('Belum tersimpan: '+(j.message||'kesalahan server'));
+        if(j.status!=='denied')break;
+        i++;
+      }catch(e){toast('Offline, data aman di perangkat');break}
+    }
+  })().finally(()=>FLUSH=null));
+}
+setInterval(flush,30000);
+setInterval(()=>{if(S.url&&tok())fetch(S.url,{method:'POST',body:JSON.stringify({action:'ping'})}).catch(()=>{})},60000); window.addEventListener('online',flush);
 async function pull(silent){
   if(!S.url){ if(!silent) toast('Isi URL di Pengaturan'); return; }
   try{
-    const r=await (await fetch(S.url)).json();
-    Object.keys(DB).forEach(k=>{
-      if(!Array.isArray(r[k])) return;
-      if(silent && isDirty(k)) return;               // ada perubahan lokal yang belum terkirim
-      if(r[k].length===0 && DB[k].length>0){ sync(k); return; } // sheet kosong, lokal ada isi: jangan dihapus
-      DB[k]=r[k]; setDirty(k,false);
-    });
+    await flush();
+    if(OUT.length){toast(OUT.length+' perubahan belum terkirim');return}
+    const n=SEQ, r=await (await fetch(S.url)).json();
+    if(n!==SEQ) return;   // ada input baru saat mengambil data
+    DATA.forEach(k=>{ if(Array.isArray(r[k])) DB[k]=r[k]; });
+    normDB(); BASE=salin(DB); simpanAntrean();
     if(Array.isArray(r.Pengaturan) && r.Pengaturan.length){ if(!(silent&&isDirty('Pengaturan'))) applySettings(r.Pengaturan); }
     else syncSettings(true);   // sheet Pengaturan belum ada/kosong: isi dari profil di perangkat ini
     normDB(); saveDB();
@@ -430,7 +427,7 @@ async function pull(silent){
     if(cur && window.CURRENT) go(cur);
   }catch(e){ if(!silent) toast('Gagal mengambil data'); }
 }
-const normUser=u=>({...u,id:String(u.id),username:String(u.username),password:String(u.password),nama:String(u.nama||u.username),role:String(u.role||'kasir')});
+const normUser=u=>({id:String(u.id),username:String(u.username),nama:String(u.nama||u.username),role:String(u.role||'kasir')});
 
 // ===== Profil toko <-> Spreadsheet (sheet "Pengaturan") =====
 function applySettings(r){
@@ -544,7 +541,7 @@ P.dash=()=>{
   const laba=sum(J.filter(ym),x=>sum(x.items,i=>(i.harga-i.modal)*i.qty)-x.diskon);
   const beli=sum(DB.Pembelian.filter(ym),x=>x.total);
   const biaya=sum(DB.Pengeluaran.filter(ym),x=>x.jumlah);
-  const hari=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10);return{d:d.slice(5),v:sum(J.filter(x=>x.tgl==d),x=>x.total)}});
+  const hari=[...Array(7)].map((_,i)=>{const d=ymd(new Date(Date.now()-(6-i)*864e5));return{d:d.slice(5),v:sum(J.filter(x=>x.tgl==d),x=>x.total)}});
   const mx=Math.max(1,...hari.map(h=>h.v));
   const low=DB.Produk.filter(p=>p.stok<=p.min);
   return '<div class="stats">'+
@@ -562,15 +559,15 @@ P.dash=()=>{
 function getCats(){return ['Semua',...new Set(DB.Produk.map(p=>p.kategori).filter(Boolean))]}
 function emoji(p){const m={kursi:'🪑',meja:'🪵',lemari:'🚪',sofa:'🛋️','tempat tidur':'🛏️',kasur:'🛏️',rak:'📚','meja makan':'🪵','kursi makan':'🪑'};return m[(p.kategori||'').toLowerCase()]||'🪑'}
 
-function renderKasir(){
+function renderKasir(hanyaDaftar){
   const q=Q.toLowerCase();
   let list=DB.Produk.filter(p=>(cat==='Semua'||p.kategori===cat)&&(p.nama+p.kode).toLowerCase().includes(q));
   const chips=getCats().map(c=>'<button class="chip '+(c===cat?'active':'')+'" onclick="setCat(\''+E(c)+'\')">'+E(c)+'</button>').join('');
   const prods=list.map(p=>'<article class="product" onclick="addCart(\''+p.id+'\')"><div class="product-art">'+(p.stok<=p.min?'<small>LOW</small>':'')+emoji(p)+'</div><div class="product-info"><h3>'+E(p.nama)+'</h3><p>'+E(p.kode||'-')+' · '+E(p.kategori||'')+'</p><div class="product-bottom"><div><div class="price">'+R(p.harga_jual)+'</div><div class="stock">Stok: '+p.stok+'</div></div><button class="add" type="button">+</button></div></div></article>').join('')||'<div class="empty">Belum ada produk. Tambahkan di menu Data Produk.</div>';
   const sub=sum(C,i=>i.qty*i.harga),disc=Math.min(sub,+K.diskon||0),tot=Math.max(sub-disc,0);
   const cartHtml=C.length?C.map((i,n)=>'<div class="cart-item"><div class="cart-thumb">'+emoji(i)+'</div><div><div class="item-name">'+E(i.nama)+'</div><div class="item-price">'+R(i.harga)+'</div><div class="qty"><button onclick="chgQty('+n+',-1)">−</button><span>'+i.qty+'</span><button onclick="chgQty('+n+',1)">+</button></div></div><div class="line-total">'+R(i.qty*i.harga)+'</div></div>').join(''):'<div class="empty">🛒<br>Keranjang masih kosong<br><small>Pilih produk untuk memulai transaksi</small></div>';
-  document.getElementById('view').innerHTML=
-  '<div class="layout"><section><div class="section-head"><h2>Pilih Produk</h2><span>'+list.length+' produk</span></div><div class="toolbar"><div class="search"><input placeholder="Cari nama atau kode..." value="'+E(Q)+'" oninput="Q=this.value;renderKasir()"></div></div><div class="chips">'+chips+'</div><div class="products">'+prods+'</div></section>'+
+  const h=
+  '<div class="layout"><section><div class="section-head"><h2>Pilih Produk</h2><span>'+list.length+' produk</span></div><div class="toolbar"><div class="search"><input placeholder="Cari nama atau kode..." value="'+E(Q)+'" oninput="Q=this.value;renderKasir(true)"></div></div><div class="chips">'+chips+'</div><div class="products">'+prods+'</div></section>'+
   '<aside class="cart"><div class="cart-head"><div><h2>Keranjang</h2><small>'+C.reduce((s,i)=>s+i.qty,0)+' item</small></div><button class="clear" onclick="clearCart()">Hapus semua</button></div>'+
   '<div class="customer"><label>NAMA PELANGGAN</label><input list="dlPelanggan" autocomplete="off" placeholder="Ketik atau pilih pelanggan (opsional)" value="'+E(K.pelanggan)+'" oninput="K.pelanggan=this.value" onchange="K.pelanggan=this.value"><datalist id="dlPelanggan">'+DB.Pelanggan.map(x=>'<option value="'+E(x.nama)+'">'+E(x.telp||'')+'</option>').join('')+'</datalist></div>'+
   '<div class="cart-items">'+cartHtml+'</div><div class="summary"><div class="sum-row"><span>Subtotal</span><strong>'+R(sub)+'</strong></div>'+
@@ -580,6 +577,9 @@ function renderKasir(){
   '<div style="margin-bottom:10px"><input type="number" placeholder="Uang diterima" value="'+(K.bayar||'')+'" onchange="K.bayar=+this.value;renderKasir()" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px"></div>'+
   (K.bayar?'<div class="sum-row" style="margin-bottom:10px"><span>Kembalian</span><strong>'+R(Math.max(K.bayar-tot,0))+'</strong></div>':'')+
   '<button class="checkout" onclick="checkout()" '+(C.length?'':'disabled')+'>Proses Pembayaran →</button></div></aside></div>';
+  if(!hanyaDaftar){$('#view').innerHTML=h;return}
+  const t=document.createElement('div'); t.innerHTML=h;
+  ['.products','.section-head'].forEach(x=>$(x).replaceWith(t.querySelector(x)));
 }
 function setCat(c){cat=c;renderKasir()}
 function addCart(id){const p=DB.Produk.find(x=>x.id===id);if(!p||p.stok<1)return toast('Stok habis');const ex=C.find(x=>x.id===id);if(ex){if(ex.qty>=p.stok)return toast('Melebihi stok');ex.qty++}else C.push({id,nama:p.nama,qty:1,harga:+p.harga_jual,modal:+p.harga_beli,kategori:p.kategori});renderKasir();toast(p.nama+' ditambahkan')}
@@ -589,8 +589,9 @@ function clearCart(){C=[];K.diskon=0;renderKasir()}
 function checkout(){
   if(!C.length)return;
   for(const i of C){const p=DB.Produk.find(x=>x.id===i.id);if(!p||p.stok<i.qty)return alert('Stok '+i.nama+' tidak cukup')}
-  const sub=sum(C,i=>i.qty*i.harga),disc=+K.diskon||0,tot=Math.max(sub-disc,0);
-  const t={id:uid(),no:'INV-'+today().replace(/-/g,'')+'-'+String(DB.Penjualan.filter(x=>x.tgl==today()).length+1).padStart(3,'0'),tgl:today(),pelanggan:canonNama('Pelanggan',K.pelanggan)||'Umum',items:C.map(i=>({...i})),diskon:disc,total:tot,metode:K.metode,bayar:+K.bayar||tot};
+  const sub=sum(C,i=>i.qty*i.harga),disc=Math.min(sub,Math.max(0,+K.diskon||0)),tot=sub-disc;
+  if(K.bayar&&+K.bayar<tot) return alert('Uang diterima kurang '+R(tot-K.bayar));
+  const t={id:uid(),no:'INV-'+today().replace(/-/g,'')+'-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'-'+uid().slice(-3).toUpperCase(),tgl:today(),pelanggan:canonNama('Pelanggan',K.pelanggan)||'Umum',items:C.map(i=>({...i})),diskon:disc,total:tot,metode:K.metode,bayar:+K.bayar||tot};
   C.forEach(i=>{const p=DB.Produk.find(x=>x.id===i.id);if(p)p.stok-=i.qty});
   DB.Penjualan.push(t);sync('Penjualan');sync('Produk');ensureMitra('Pelanggan',t.pelanggan);
   lastReceipt=t;
@@ -656,7 +657,7 @@ P.users=()=>{
   return '<div class="card"><h3>Tambah Pengguna</h3><div class="row"><input id="uu" placeholder="Username"><input id="up" type="password" placeholder="Password"><input id="un" placeholder="Nama"><select id="ur"><option value="kasir">Kasir</option><option value="gudang">Gudang</option><option value="pemilik">Pemilik</option></select></div><button class="btn" onclick="addUser()">Tambah Pengguna</button></div>'+
   '<div class="card"><h3>Daftar Pengguna</h3><div class="table-wrap"><table><tr><th>Username<th>Nama<th>Role<th></tr>'+
   USERS.map(u=>'<tr><td>'+E(u.username)+'<td>'+E(u.nama)+'<td>'+u.role+'<td>'+(u.username!=='pemilik'?'<button class="btn x" onclick="delUser(\''+u.id+'\')">Hapus</button>':'')+'</tr>').join('')+
-  '</table></div><div class="row" style="margin-top:12px"><button class="btn o" onclick="resetUsers()">Reset Akun Default</button></div></div>';
+  '</table></div><p style="font-size:12px;color:var(--muted)">Ganti password: isi form di atas dengan username yang sudah ada.</p></div>';
 };
 function addUser(){
   const u=document.getElementById('uu').value.trim();
@@ -664,11 +665,12 @@ function addUser(){
   const n=document.getElementById('un').value.trim()||u;
   const r=document.getElementById('ur').value;
   if(!u||!p)return alert('Username dan password wajib');
-  if(USERS.find(x=>x.username===u))return alert('Username sudah ada');
-  USERS.push({id:uid(),username:u,password:p,nama:n,role:r});
+  if(p.length<8)return alert('Password minimal 8 karakter');
+  const ada=USERS.find(x=>x.username.toLowerCase()===u.toLowerCase());
+  if(ada){if(!confirm('Ganti password '+ada.username+'?'))return;ada.password=p}
+  else USERS.push({id:uid(),username:u,password:p,nama:n,role:r});
   syncUsers();
-  toast('Pengguna ditambahkan');
-  go('users');
+    go('users');
 }
 function delUser(id){
   if(confirm('Hapus pengguna ini?')){
@@ -678,24 +680,6 @@ function delUser(id){
   }
 }
 
-function resetUsers(){
-  if(!window.CURRENT||!['pemilik','dev'].includes(window.CURRENT.role)) return alert('Hanya pemilik');
-  if(confirm('Reset semua akun ke default (pemilik/kasir/gudang)? Password lama dihapus di semua perangkat.')){
-    USERS=DEFAULT_USERS.slice(); saveUsers(); syncUsers(true); go('users');
-  }
-}
-// ===== Akun developer rahasia: dicek offline, tidak pernah tercatat di log login =====
-async function sha256Hex(str){
-  const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-}
-async function cekAkunDev(u,p){
-  const d=window.DEV_ACCOUNT;
-  if(!d || !d.username || u!==String(d.username).toLowerCase()) return null;
-  const hash=await sha256Hex(String(d.salt||'')+':'+p);
-  if(hash!==d.hash) return null;
-  return {id:'dev-'+d.username, username:d.username, nama:d.nama||'Developer', role:'dev'};
-}
 function masukSebagai(user){
   CURRENT=user;
   try{ sessionStorage.setItem('currentUser',JSON.stringify(user)); }catch(e){}
@@ -707,43 +691,20 @@ function masukSebagai(user){
 }
 async function doLogin(){
   if(window._loggingIn) return;
-  const u=(document.getElementById('loginUser').value||'').trim().toLowerCase();
-  const p=document.getElementById('loginPass').value||'';
-  const err=document.getElementById('loginError');
-  const btn=document.getElementById('btnLogin');
-  err.style.display='none';
-  window._loggingIn=true;
-  if(btn){btn.disabled=true;btn.textContent='Memeriksa...'}
-
-  const dev=await cekAkunDev(u,p);
-  if(dev){
-    // Login offline, tidak memanggil refreshUsers/logEvent apa pun -> tidak ada jejak di Spreadsheet atau log login.
-    if(btn){btn.disabled=false;btn.textContent='Masuk'}
-    window._loggingIn=false;
-    masukSebagai(dev);
-    if(S.url) pull(true);   // tetap ambil data terbaru, tapi tanpa mencatat siapa yang login
-    return;
-  }
-
-  const state=await refreshUsers();           // true | 'empty' | false (offline / belum diatur)
-  if(btn){btn.disabled=false;btn.textContent='Masuk'}
-  window._loggingIn=false;
-  const found=USERS.find(x=>x.username&&x.username.toLowerCase()===u&&x.password===p);
-  if(!found){
-    if(u) logEvent('gagal',{username:u});
-    err.textContent=(state===false&&S.url)?'Username atau password salah (mode offline: memakai data tersimpan di perangkat)':'Username atau password salah';
-    err.style.display='block';
-    return;
-  }
-  const {password:_pw,...user}=found;
-  logEvent('berhasil',user);
-  masukSebagai(user);
-  if(S.url){
-    if(state==='empty') syncUsers();                       // sheet Users masih kosong: isi dengan akun ini
-    Object.keys(DB).filter(isDirty).forEach(k=>sync(k));   // kirim dulu perubahan yang tertunda
-    if(isDirty('Pengaturan')) syncSettings(true);
-    pull(true);                                            // lalu ambil data terbaru
-  }
+  const u=document.getElementById('loginUser').value.trim().toLowerCase();
+  const p=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginError'), btn=document.getElementById('btnLogin');
+  err.style.display='none'; window._loggingIn=true; btn.disabled=true; btn.textContent='Memeriksa...';
+  let alat=localStorage.getItem('alat'); if(!alat){alat=uid()+uid();localStorage.setItem('alat',alat)}
+  let j;
+  try{j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'login',username:u,password:p,alat,info:deviceInfo()})})).json()}
+  catch(e){j={message:'Tidak bisa menghubungi server. Login perlu internet.'}}
+  window._loggingIn=false; btn.disabled=false; btn.textContent='Masuk';
+  if(!j.token){ if(u) logEvent('gagal',{username:u}); err.textContent=j.message||'Login gagal'; err.style.display='block'; if(j.status==='aktif') alert(j.message); return; }
+  sessionStorage.setItem('token',j.token);
+  logEvent('berhasil',j.user); masukSebagai(j.user);
+  if(isDirty('Pengaturan')) syncSettings(true);
+  pull(true);
 }
 
 document.addEventListener('DOMContentLoaded', function(){
@@ -756,6 +717,9 @@ function logout(){
   if(window.CURRENT && window.CURRENT.role!=='dev') logEventSync('logout',window.CURRENT);
   window.CURRENT=null;
   sessionStorage.removeItem('currentUser');
+  if(S.url&&tok()) fetch(S.url,{method:'POST',body:JSON.stringify({action:'logout'})}).catch(()=>{});
+  sessionStorage.removeItem('token');
+  document.getElementById('lihatPass').checked=false; document.getElementById('loginPass').type='password';
   document.getElementById('app').style.display='none';
   document.getElementById('loginScreen').style.display='flex';
   document.getElementById('loginUser').value='';
@@ -1332,6 +1296,7 @@ P.devtools=()=>{
 })();
 try{applyFavicon()}catch(e){}
 if(S.url) flushLogs();
+if(window.CURRENT) pull(true);
 if(S.url){ fetch(S.url+'?sheet=Pengaturan').then(r=>r.json()).then(r=>{ if(Array.isArray(r.Pengaturan)&&r.Pengaturan.length&&!isDirty('Pengaturan')){applySettings(r.Pengaturan);if(cur==='set'&&window.CURRENT)go('set')} }).catch(()=>{}); }
 document.getElementById('todayChip').textContent='◷ '+new Date().toLocaleDateString('id-ID',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
 if(window.CURRENT){
