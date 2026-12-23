@@ -45,7 +45,11 @@ details.sjd>summary::before{content:'▸ ';color:var(--muted)}details.sjd[open]>
 .eyebrow{color:var(--wood);font-size:10px;letter-spacing:2px;font-weight:700}
 .topbar h1{font-size:25px;margin:4px 0 0;letter-spacing:-.7px}
 .top-actions{display:flex;align-items:center;gap:10px}
-.date-chip,.profile{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:10px 13px;color:#59646a}
+.date-chip,.profile,.status-chip{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:10px 13px;color:#59646a}
+.status-chip{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#9ca3af;flex:none}
+.status-dot.sedang{animation:denyutStatus 1s ease-in-out infinite}
+@keyframes denyutStatus{0%,100%{opacity:1}50%{opacity:.3}}
 .profile{display:flex;align-items:center;gap:9px}
 .avatar{width:30px;height:30px;background:#e8d9c6;color:#68482d;border-radius:50%;display:grid;place-items:center;font-weight:700;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover}
@@ -245,6 +249,7 @@ th{color:var(--muted);font-weight:500;font-size:12px}
       </div>
     </div>
     <div class="top-actions">
+      <div class="status-chip" id="statusChip"><span class="status-dot" id="statusDot"></span><span id="statusTxt">Memeriksa...</span></div>
       <div class="date-chip" id="todayChip">◷ Hari ini</div>
       <div class="profile"><div class="avatar" id="topAvatar">A</div><span style="font-size:11px;font-weight:650" id="topName">Admin</span></div>
     </div>
@@ -368,11 +373,12 @@ async function syncUsers(force){
   saveUsers();
   if(!S.url) return;
   setDirty('Users',true);
+  sedangSimpan();
   try{
     const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({sheet:'Users',rows:USERS,force:force===true})})).json();
-    if(j.status==='ok'){USERS.forEach(u=>delete u.password);setDirty('Users',false);localStorage.setItem('usersSynced','1');toast('User tersimpan ke Spreadsheet')}
-    else toast('Sinkron user ditolak: '+(j.message||'periksa spreadsheet'));
-  }catch(e){setDirty('Users',false);alert('Gagal menyimpan pengguna. Ulangi saat online.')}
+    if(j.status==='ok'){USERS.forEach(u=>delete u.password);setDirty('Users',false);localStorage.setItem('usersSynced','1');toast('User tersimpan ke server');tersimpan()}
+    else {toast('Sinkron user ditolak: '+(j.message||'periksa server'));gagalSimpan(j.message||'Sinkron user ditolak')}
+  }catch(e){setDirty('Users',false);gagalSimpan('Gagal menyimpan pengguna');alert('Gagal menyimpan pengguna. Ulangi saat online.')}
 }
 function saveDB(){localStorage.setItem('db',JSON.stringify(DB))}
 function saveS(){localStorage.setItem('set',JSON.stringify(S));updateBrand()}
@@ -383,6 +389,30 @@ function getAllKategori(){
 }
 
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(window._t);window._t=setTimeout(()=>t.style.display='none',2400)}
+
+// ===== Indikator Online & Status Simpan =====
+let _revertSt=null;
+function setStatus(state,teks){
+  const d=document.getElementById('statusDot'), t=document.getElementById('statusTxt');
+  if(!d) return;
+  d.style.background={online:'#2fae66',saved:'#2fae66',saving:'#e8a33d',offline:'#9ca3af',error:'#d64545'}[state]||'#9ca3af';
+  d.classList.toggle('sedang',state==='saving');
+  t.textContent=teks;
+}
+const jamSingkat=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+function sedangSimpan(){ clearTimeout(_revertSt); setStatus('saving','Menyimpan...'); }
+function tersimpan(){ clearTimeout(_revertSt); setStatus('saved','✓ Tersimpan '+jamSingkat()); _revertSt=setTimeout(cekOnline,4000); }
+function gagalSimpan(p){ clearTimeout(_revertSt); setStatus('error','⚠ '+p); }
+async function cekOnline(){
+  if(!S.url){ setStatus('offline','Mode lokal'); return; }
+  if(!navigator.onLine){ setStatus('offline','Offline'); return; }
+  if(!tok()){ setStatus('offline','Belum masuk'); return; }
+  try{ const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'ping'})})).json();
+    setStatus(j.status==='ok'?'online':'error', j.status==='ok'?'Online':'Sesi berakhir');
+  }catch(e){ setStatus('offline','Offline'); }
+}
+window.addEventListener('online',()=>{cekOnline();flush()});
+window.addEventListener('offline',()=>setStatus('offline','Offline'));
 
 const DATA=['Produk','Penjualan','Pembelian','Pengeluaran','Pelanggan','Supplier','Pengiriman'];
 const salin=v=>JSON.parse(JSON.stringify(v));
@@ -416,20 +446,22 @@ function sync(sh,force){
 function flush(){
   if(!S.url||!tok()) return Promise.resolve();
   return FLUSH||(FLUSH=(async()=>{
+    if(OUT.length) sedangSimpan();
     for(let i=0;i<OUT.length;){
       const op=OUT[i];
       try{
         const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify(op)})).json();
         if(j.status==='ok'){const n=OUT.indexOf(op);if(n>-1)OUT.splice(n,1);simpanAntrean();continue}
-        toast('Belum tersimpan: '+(j.message||'kesalahan server'));
-        if(j.status!=='denied')break;
+        gagalSimpan(j.message||'Ditolak server'); toast('Belum tersimpan: '+(j.message||'kesalahan server'));
+        if(j.status!=='denied')return;
         i++;
-      }catch(e){toast('Offline, data aman di perangkat');break}
+      }catch(e){gagalSimpan('Offline, data aman di perangkat');return}
     }
+    if(!OUT.length) tersimpan();
   })().finally(()=>FLUSH=null));
 }
 setInterval(flush,30000);
-setInterval(()=>{if(S.url&&tok())fetch(S.url,{method:'POST',body:JSON.stringify({action:'ping'})}).catch(()=>{})},60000); window.addEventListener('online',flush);
+setInterval(cekOnline,60000);
 async function pull(silent){
   if(!S.url){ if(!silent) toast('Isi URL di Pengaturan'); return; }
   try{
@@ -446,13 +478,13 @@ async function pull(silent){
     if(Array.isArray(r.Users) && r.Users.length && !(silent && isDirty('Users'))){
       USERS=r.Users.map(normUser); saveUsers(); localStorage.setItem('usersSynced','1');
     }
-    if(!silent) toast('Data diambil dari Spreadsheet');
+    if(!silent) toast('Data diambil dari server');
     if(cur && window.CURRENT) go(cur);
   }catch(e){ if(!silent) toast('Gagal mengambil data'); }
 }
 const normUser=u=>({id:String(u.id),username:String(u.username),nama:String(u.nama||u.username),role:String(u.role||'kasir')});
 
-// ===== Profil toko <-> Spreadsheet (sheet "Pengaturan") =====
+// ===== Profil toko <-> Server (sheet "Pengaturan") =====
 function applySettings(r){
   if(!Array.isArray(r)||!r.length) return false;
   const x=r[0];
@@ -475,15 +507,16 @@ async function syncSettings(silent){
   // logo lama yang masih besar diperkecil dulu (batas sel Google Sheets 50.000 karakter)
   if(S.logo && S.logo.length>45000){
     const small=await new Promise(res=>shrinkLogo(S.logo,res));
-    if(!small){ toast('Logo terlalu besar untuk spreadsheet. Unggah ulang logo yang lebih sederhana.'); return; }
+    if(!small){ toast('Logo terlalu besar untuk server. Unggah ulang logo yang lebih sederhana.'); return; }
     S.logo=small; saveS();
   }
+  if(!silent) sedangSimpan();
   try{
     const row={nama:S.nama||'',alamat:S.alamat||'',telp:S.telp||'',slogan:S.slogan||'',logo:S.logo||'',kategori:JSON.stringify(S.kategoriTambahan||[]),surat:JSON.stringify(S.surat||{}),favicon:S.favicon||'',pemilik_nama:(S.pemilik||{}).nama||'',pemilik_jabatan:(S.pemilik||{}).jabatan||'',pemilik_telp:(S.pemilik||{}).telp||'',pemilik_email:(S.pemilik||{}).email||'',pemilik_alamat:(S.pemilik||{}).alamat||''};
     const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({sheet:'Pengaturan',rows:[row],force:true})})).json();
-    if(j.status==='ok'){setDirty('Pengaturan',false);if(!silent)toast('Tersimpan ke Spreadsheet')}
-    else if(!silent) toast('Gagal simpan profil: '+(j.message||'kesalahan server'));
-  }catch(e){ if(!silent) toast('Gagal sinkron profil, tersimpan di perangkat'); }
+    if(j.status==='ok'){setDirty('Pengaturan',false);if(!silent){toast('Tersimpan ke server');tersimpan()}}
+    else if(!silent){ toast('Gagal simpan profil: '+(j.message||'kesalahan server')); gagalSimpan(j.message||'Gagal simpan profil'); }
+  }catch(e){ if(!silent){ toast('Gagal sinkron profil, tersimpan di perangkat'); gagalSimpan('Gagal sinkron profil'); } }
 }
 function shrinkLogo(dataUrl,cb){
   const img=new Image();
@@ -730,6 +763,7 @@ function masukSebagai(user){
   buildNav(); updateBrand();
   go(getAllowedMenu()[0]?.id||'kasir');
   toast('Selamat datang, '+user.nama);
+  cekOnline();
 }
 async function doLogin(){
   if(window._loggingIn) return;
@@ -754,8 +788,9 @@ document.addEventListener('DOMContentLoaded', function(){
   const pass = document.getElementById('loginPass');
   if(pass) pass.addEventListener('keypress', function(e){ if(e.key==='Enter') doLogin(); });
 });
-function logout(){
+async function logout(){
   toggleSide(false);
+  if(!await tanya('Yakin ingin keluar?')) return;
   if(window.CURRENT && window.CURRENT.role!=='dev') logEventSync('logout',window.CURRENT);
   window.CURRENT=null;
   sessionStorage.removeItem('currentUser');
@@ -767,6 +802,7 @@ function logout(){
   document.getElementById('loginUser').value='';
   document.getElementById('loginPass').value='';
   document.getElementById('loginError').style.display='none';
+  setStatus('offline','Belum masuk');
 }
 
 
@@ -1060,7 +1096,7 @@ async function delMitra(kind,id){
 const pemilikCard=()=>{
   const o=S.pemilik||{};
   const F=(lab,id,val,ph)=>'<div class="sjf"><label>'+lab+'</label><input id="'+id+'" value="'+E(val||'')+'" placeholder="'+ph+'"></div>';
-  return '<div class="card" style="margin-top:16px"><h3>Profil Pemilik</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">Disimpan di spreadsheet (sheet Pengaturan), sehingga sama di semua perangkat.</p>'+
+  return '<div class="card" style="margin-top:16px"><h3>Profil Pemilik</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">Disimpan di server, sehingga sama di semua perangkat.</p>'+
     '<div class="row">'+F('NAMA LENGKAP','po_nama',o.nama,'Nama pemilik')+F('JABATAN','po_jab',o.jabatan,'Contoh: Pemilik / Direktur')+'</div>'+
     '<div class="row">'+F('TELEPON / WHATSAPP','po_telp',o.telp,'08xx...')+F('EMAIL','po_mail',o.email,'nama@email.com')+'</div>'+
     '<div class="row">'+F('ALAMAT','po_alamat',o.alamat,'Alamat pemilik')+'</div>'+
@@ -1163,8 +1199,8 @@ P.stat=()=>{
   if(LOGS_ST==='idle'){LOGS_ST='loading';loadLogs()}
   const head='<div class="row" style="align-items:center;margin-bottom:12px"><div style="flex:1;color:var(--muted);font-size:12px">Waktu login, alamat IP, dan perkiraan lokasi (berdasarkan IP) tiap pengguna.</div><button class="btn o" style="flex:none" onclick="LOGS_ST=\'idle\';statRender()">↻ Muat ulang</button><button class="btn o" style="flex:none" onclick="statExport()">Unduh CSV</button></div>';
   if(LOGS_ST==='loading') return head+'<div class="card" style="color:var(--muted)">Memuat data login...</div>';
-  if(LOGS_ST==='nourl') return head+'<div class="card">URL spreadsheet belum diatur, log login tidak tersimpan.</div>';
-  const warn=LOGS_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari spreadsheet. Menampilkan catatan yang belum terkirim saja.</div>':'';
+  if(LOGS_ST==='nourl') return head+'<div class="card">URL server belum diatur, log login tidak tersimpan.</div>';
+  const warn=LOGS_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari server. Menampilkan catatan yang belum terkirim saja.</div>':'';
   const all=statData(), now=Date.now(), DAY=864e5, sod=new Date().setHours(0,0,0,0);
   const ok=all.filter(x=>x.status==='berhasil');
   const today_=ok.filter(x=>x.t>=sod), w7=all.filter(x=>x.t>=now-7*DAY);
@@ -1237,7 +1273,7 @@ const faviconCard=()=>{
     '<div style="display:flex;align-items:center;gap:8px;background:#fff7e6;border:1px solid var(--line);border-radius:10px 10px 0 0;padding:8px 14px;min-width:210px">'+ico+'<span style="font-size:13px">'+E((S.nama||'Riyadh Meubel')+' POS')+'</span><span style="margin-left:auto;font-size:12px">✕</span></div>'+
     '<div>'+(src?'<img src="'+src+'" style="width:48px;height:48px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px">':'')+'</div>'+
     '<div><input type="file" accept="image/*" style="font-size:12px" onchange="uploadFavicon(this)">'+(S.favicon?'<br><button class="btn x" style="margin-top:8px" onclick="resetFavicon()">Pakai logo toko</button>':'')+'</div></div>'+
-    '<p style="color:var(--muted);font-size:11px;margin:12px 0 0">Tersimpan di spreadsheet (sheet Pengaturan), jadi sama di semua perangkat. Bila tab belum berubah, muat ulang halaman atau tekan Ctrl+Shift+R.</p></div>';
+    '<p style="color:var(--muted);font-size:11px;margin:12px 0 0">Tersimpan di server, jadi sama di semua perangkat. Bila tab belum berubah, muat ulang halaman atau tekan Ctrl+Shift+R.</p></div>';
 };
 // ===== Backup & Restore =====
 const daysSinceBackup=()=>{const t=localStorage.getItem('lastBackup');return t?Math.floor((Date.now()-new Date(t))/864e5):null};
@@ -1269,7 +1305,7 @@ function restoreBackup(input){
   r.readAsText(f);
 }
 async function driveBackup(){
-  if(!S.url) return toast('URL spreadsheet belum diatur');
+  if(!S.url) return toast('URL server belum diatur');
   toast('Membuat backup di Google Drive...');
   try{
     const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'backup'})})).json();
@@ -1280,7 +1316,7 @@ async function driveBackup(){
 const backupCard=()=>{
   const d=daysSinceBackup();
   const info=d===null?'Belum pernah backup dari perangkat ini.':(d===0?'Backup terakhir: hari ini.':'Backup terakhir: '+d+' hari lalu.');
-  return '<div class="card" style="margin-top:16px"><h3>Backup &amp; Restore</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">'+info+' Spreadsheet juga disalin otomatis ke Google Drive setiap malam (jika trigger harian sudah dipasang).</p>'+
+  return '<div class="card" style="margin-top:16px"><h3>Backup &amp; Restore</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">'+info+' Data di server juga disalin otomatis ke Google Drive setiap malam (jika trigger harian sudah dipasang).</p>'+
   '<div class="row"><button class="btn" onclick="downloadBackup()">Unduh Backup (.json)</button><button class="btn o" onclick="driveBackup()">Backup ke Google Drive sekarang</button></div>'+
   '<div style="margin-top:12px"><label style="font-size:11px;color:var(--muted)">PULIHKAN DARI FILE BACKUP</label><br><input type="file" accept=".json,application/json" style="margin-top:6px;font-size:12px" onchange="restoreBackup(this)"></div></div>';
 };
@@ -1294,7 +1330,7 @@ const backupBanner=()=>{
 
 // ===== Developer Tools (hanya terlihat & bisa dibuka oleh akun developer) =====
 async function resetDataLokal(){
-  const kata=await isi('Ini akan MENGHAPUS SEMUA data di perangkat ini (localStorage): produk, transaksi, pengguna, pengaturan.\nData di Spreadsheet (kalau ada) tidak ikut terhapus.\n\nKetik HAPUS untuk lanjut:');
+  const kata=await isi('Ini akan MENGHAPUS SEMUA data di perangkat ini (localStorage): produk, transaksi, pengguna, pengaturan.\nData di server (kalau ada) tidak ikut terhapus.\n\nKetik HAPUS untuk lanjut:');
   if(kata!=='HAPUS') return;
   try{localStorage.clear()}catch(e){}
   location.reload();
@@ -1303,7 +1339,7 @@ const KUNCI_TRANSAKSI=['Produk','Penjualan','Pembelian','Pengeluaran','Pelanggan
 async function kosongkanUntukPembeli(){
   const kata=await isi(
     'Ini akan MENGOSONGKAN data Produk, Penjualan, Pembelian, Pengeluaran, Pelanggan, Supplier, dan Pengiriman'+
-    (S.url?' -- di perangkat ini DAN di Spreadsheet yang terhubung sekarang.':' di perangkat ini.')+
+    (S.url?' -- di perangkat ini DAN di server yang terhubung sekarang.':' di perangkat ini.')+
     '\nAkun login (Pemilik/Kasir/Gudang) dan profil toko (nama, alamat, logo) TIDAK ikut berubah.'+
     '\nCocok dipakai saat aplikasi ini mau diserahkan ke pembeli baru.'+
     '\n\nKetik KOSONGKAN untuk lanjut:'
@@ -1319,11 +1355,11 @@ P.devtools=()=>{
   const jumlah=KUNCI_TRANSAKSI.map(k=>'<tr><td>'+E(k)+'<td>'+((DB[k]||[]).length)+'</tr>').join('');
   return '<div class="card"><h3>Info Aplikasi</h3>'+
     '<div class="table-wrap"><table><tr><th>Data<th>Jumlah baris</tr>'+jumlah+'</table></div>'+
-    '<p style="color:var(--muted);font-size:12px;margin-top:10px">URL Spreadsheet: '+(S.url?'<span style="color:#2a7a2a">terhubung</span>':'<span style="color:#b33">belum diatur</span>')+' &middot; Jumlah user tercatat: '+USERS.length+'</p></div>'+
+    '<p style="color:var(--muted);font-size:12px;margin-top:10px">Server: '+(S.url?'<span style="color:#2a7a2a">terhubung</span>':'<span style="color:#b33">belum diatur</span>')+' &middot; Jumlah user tercatat: '+USERS.length+'</p></div>'+
     '<div class="card"><h3>Backup &amp; Pemulihan</h3><div class="row"><button class="btn" onclick="downloadBackup()">Unduh backup JSON</button><label class="btn o" style="cursor:pointer">Pulihkan dari file<input type="file" accept="application/json" style="display:none" onchange="restoreBackup(this)"></label></div></div>'+
-    '<div class="card" style="border-color:#f0d58c;background:#fffaf0"><h3>Serah Terima ke Pembeli</h3><p style="font-size:12px;color:var(--muted)">Mengosongkan Produk, Penjualan, Pembelian, Pengeluaran, Pelanggan, Supplier &amp; Pengiriman'+(S.url?' (di perangkat ini dan di Spreadsheet yang terhubung).':' (di perangkat ini).')+' Akun login &amp; profil toko tidak berubah. Sebaiknya unduh backup dulu sebelum dipakai.</p><button class="btn" style="background:#b8860b" onclick="kosongkanUntukPembeli()">Kosongkan data untuk pembeli baru</button></div>'+
+    '<div class="card" style="border-color:#f0d58c;background:#fffaf0"><h3>Serah Terima ke Pembeli</h3><p style="font-size:12px;color:var(--muted)">Mengosongkan Produk, Penjualan, Pembelian, Pengeluaran, Pelanggan, Supplier &amp; Pengiriman'+(S.url?' (di perangkat ini dan di server yang terhubung).':' (di perangkat ini).')+' Akun login &amp; profil toko tidak berubah. Sebaiknya unduh backup dulu sebelum dipakai.</p><button class="btn" style="background:#b8860b" onclick="kosongkanUntukPembeli()">Kosongkan data untuk pembeli baru</button></div>'+
     '<div class="card" style="border-color:#e8b4b8;background:#fff5f5"><h3>Zona Berbahaya</h3><p style="font-size:12px;color:var(--muted)">Menghapus seluruh data yang tersimpan di perangkat ini (localStorage), termasuk pengguna &amp; pengaturan. Tidak bisa dibatalkan kecuali dari backup.</p><button class="btn x" onclick="resetDataLokal()">Hapus semua data perangkat ini</button></div>'+
-    '<div class="card"><h3>Catatan</h3><p style="font-size:12px;color:var(--muted)">Login akun developer tidak tercatat di menu Statistik Pengguna, log login di Spreadsheet, atau daftar Manajemen Pengguna.</p></div>';
+    '<div class="card"><h3>Catatan</h3><p style="font-size:12px;color:var(--muted)">Login akun developer tidak tercatat di menu Statistik Pengguna, log login di server, atau daftar Manajemen Pengguna.</p></div>';
 };
 
 // Init
@@ -1348,6 +1384,7 @@ if(window.CURRENT){
   updateBrand();
   const first=getAllowedMenu()[0]?.id||'kasir';
   go(first);
+  cekOnline();
 } else {
   document.getElementById('loginScreen').style.display='flex';
 }
