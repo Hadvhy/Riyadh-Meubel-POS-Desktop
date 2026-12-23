@@ -756,7 +756,7 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 function logout(){
   toggleSide(false);
-  if(window.CURRENT) logEventSync('logout',window.CURRENT);
+  if(window.CURRENT && window.CURRENT.role!=='dev') logEventSync('logout',window.CURRENT);
   window.CURRENT=null;
   sessionStorage.removeItem('currentUser');
   if(S.url&&tok()) fetch(S.url,{method:'POST',body:JSON.stringify({action:'logout'})}).catch(()=>{});
@@ -1323,7 +1323,7 @@ P.devtools=()=>{
     '<div class="card"><h3>Backup &amp; Pemulihan</h3><div class="row"><button class="btn" onclick="downloadBackup()">Unduh backup JSON</button><label class="btn o" style="cursor:pointer">Pulihkan dari file<input type="file" accept="application/json" style="display:none" onchange="restoreBackup(this)"></label></div></div>'+
     '<div class="card" style="border-color:#f0d58c;background:#fffaf0"><h3>Serah Terima ke Pembeli</h3><p style="font-size:12px;color:var(--muted)">Mengosongkan Produk, Penjualan, Pembelian, Pengeluaran, Pelanggan, Supplier &amp; Pengiriman'+(S.url?' (di perangkat ini dan di Spreadsheet yang terhubung).':' (di perangkat ini).')+' Akun login &amp; profil toko tidak berubah. Sebaiknya unduh backup dulu sebelum dipakai.</p><button class="btn" style="background:#b8860b" onclick="kosongkanUntukPembeli()">Kosongkan data untuk pembeli baru</button></div>'+
     '<div class="card" style="border-color:#e8b4b8;background:#fff5f5"><h3>Zona Berbahaya</h3><p style="font-size:12px;color:var(--muted)">Menghapus seluruh data yang tersimpan di perangkat ini (localStorage), termasuk pengguna &amp; pengaturan. Tidak bisa dibatalkan kecuali dari backup.</p><button class="btn x" onclick="resetDataLokal()">Hapus semua data perangkat ini</button></div>'+
-    '<div class="card"><h3>Catatan</h3><p style="font-size:12px;color:var(--muted)">Akun developer ini tidak muncul sebagai pilihan role saat menambah pengguna lewat aplikasi (hanya dibuat/diubah dari editor Apps Script). Namun aktivitas login &amp; logoutnya tetap tercatat seperti akun lain di LogLogin dan Statistik Pengguna, demi keamanan dan transparansi ke pemilik toko.</p></div>';
+    '<div class="card"><h3>Catatan</h3><p style="font-size:12px;color:var(--muted)">Login akun developer tidak tercatat di menu Statistik Pengguna, log login di Spreadsheet, atau daftar Manajemen Pengguna.</p></div>';
 };
 
 // Init
