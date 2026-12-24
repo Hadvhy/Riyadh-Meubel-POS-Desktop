@@ -234,7 +234,7 @@ th{color:var(--muted);font-weight:500;font-size:12px}
   <div class="side-bottom">
     <div style="font-weight:650;margin-bottom:4px" id="sideName">RIYADH MEUBEL</div>
     <small id="sideTag">Premium furniture POS</small>
-    <div style="margin-top:12px;font-size:10px;color:#8f9da1">Versi 1</div>
+    <div style="margin-top:12px;font-size:10px;color:#8f9da1">Versi 1 · Powered by Hadvhy Art</div>
     <button class="btn-logout" onclick="logout()">⎋ Keluar</button>
   </div>
 </aside>
@@ -861,6 +861,19 @@ document.addEventListener('DOMContentLoaded', function(){
   const btn = document.getElementById('btnLogin');
   const pass = document.getElementById('loginPass');
   if(pass) pass.addEventListener('keypress', function(e){ if(e.key==='Enter') doLogin(); });
+});
+
+// Peringatan sebelum menutup jendela/tab selagi masih login, supaya pengguna
+// tidak lupa klik "Keluar" (tanpa ini, perangkat tetap tercatat aktif di server
+// sampai batas waktu otomatis habis). Browser tidak mengizinkan teks pesan
+// dibuat kustom (judul/isi dialog ditentukan Chrome sendiri, bukan web app),
+// tapi dialog konfirmasi "Tinggalkan halaman?" tetap akan muncul dan pengguna
+// bisa memilih Batal untuk kembali lalu klik Keluar dengan benar.
+window.addEventListener('beforeunload', function(e){
+  if(window.CURRENT){
+    e.preventDefault();
+    e.returnValue = '';
+  }
 });
 async function logout(){
   toggleSide(false);
