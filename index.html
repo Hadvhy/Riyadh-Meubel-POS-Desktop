@@ -467,6 +467,10 @@ const ALL_MENU=[
   {id:'users',label:'Manajemen Pengguna',ico:'👤',roles:['pemilik','dev']},
   {id:'stat',label:'Statistik Pengguna',ico:'📈',roles:['dev']},
   {id:'logubah',label:'Riwayat Perubahan',ico:'📝',roles:['dev']},
+  {id:'sinkron',label:'Monitor Sinkronisasi',ico:'🔄',roles:['dev']},
+  {id:'errorlog',label:'Log Error Aplikasi',ico:'🐞',roles:['dev']},
+  {id:'sesiaktif',label:'Sesi & Perangkat Aktif',ico:'📶',roles:['dev']},
+  {id:'kesehatan',label:'Kesehatan Sistem',ico:'🩺',roles:['dev']},
   {id:'devtools',label:'Developer Tools',ico:'🛠',roles:['dev']}
 ];
 
@@ -518,6 +522,9 @@ async function cekOnline(){
   if(!tok()){ setStatus('offline','Belum masuk'); return; }
   try{ const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'ping'})})).json();
     setStatus(j.status==='ok'?'online':'error', j.status==='ok'?'Online':'Sesi berakhir');
+    const berubah=window._maintenanceActive!==!!j.maintenance;
+    window._maintenanceActive=!!j.maintenance;
+    if(berubah&&cur==='dash'&&window.CURRENT) go('dash');
   }catch(e){ setStatus('offline','Offline'); }
 }
 window.addEventListener('online',()=>{cekOnline();flush()});
@@ -560,13 +567,16 @@ function flush(){
       const op=OUT[i];
       try{
         const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify(op)})).json();
-        if(j.status==='ok'){const n=OUT.indexOf(op);if(n>-1)OUT.splice(n,1);simpanAntrean();continue}
+        if(j.status==='ok'){const n=OUT.indexOf(op);if(n>-1)OUT.splice(n,1);simpanAntrean();_lastSyncError='';continue}
+        if(j.status==='maintenance'){ _lastSyncError='Pemeliharaan'; gagalSimpan('Sedang pemeliharaan'); toast(j.message||'Aplikasi sedang pemeliharaan, coba lagi nanti'); laporStatusPerangkat(); return; }
+        _lastSyncError=j.message||'Ditolak server';
         gagalSimpan(j.message||'Ditolak server'); toast('Belum tersimpan: '+(j.message||'kesalahan server'));
-        if(j.status!=='denied')return;
+        if(j.status!=='denied'){ laporStatusPerangkat(); return; }
         i++;
-      }catch(e){gagalSimpan('Offline, data aman di perangkat');return}
+      }catch(e){_lastSyncError='Offline, data aman di perangkat';gagalSimpan('Offline, data aman di perangkat');laporStatusPerangkat();return}
     }
     if(!OUT.length) tersimpan();
+    laporStatusPerangkat();
   })().finally(()=>FLUSH=null));
 }
 setInterval(flush,30000);
@@ -691,8 +701,12 @@ function go(p){
   cur=p;
   if(p!=='stat') LOGS_ST='idle';
   if(p!=='logubah') PERUBAHAN_ST='idle';
+  if(p!=='sinkron') SINKRON_ST='idle';
+  if(p!=='errorlog') ERRLOG_ST='idle';
+  if(p!=='sesiaktif') SESIAKTIF_ST='idle';
+  if(p!=='kesehatan') KESEHATAN_ST='idle';
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
-  const titles={riwayat:'Riwayat Penjualan',kode:'Kode Harga',dash:'Dashboard',kasir:'Kasir Penjualan',beli:'Pembelian Stok',stok:'Data Produk',pelanggan:'Data Pelanggan',supplier:'Data Supplier',kirim:'Pengiriman Barang',stat:'Statistik Pengguna',biaya:'Pengeluaran',lap:'Laporan',set:'Pengaturan',users:'Manajemen Pengguna',devtools:'Developer Tools',logubah:'Riwayat Perubahan'};
+  const titles={riwayat:'Riwayat Penjualan',kode:'Kode Harga',dash:'Dashboard',kasir:'Kasir Penjualan',beli:'Pembelian Stok',stok:'Data Produk',pelanggan:'Data Pelanggan',supplier:'Data Supplier',kirim:'Pengiriman Barang',stat:'Statistik Pengguna',biaya:'Pengeluaran',lap:'Laporan',set:'Pengaturan',users:'Manajemen Pengguna',devtools:'Developer Tools',logubah:'Riwayat Perubahan',sinkron:'Monitor Sinkronisasi',errorlog:'Log Error Aplikasi',sesiaktif:'Sesi & Perangkat Aktif',kesehatan:'Kesehatan Sistem'};
   document.getElementById('pageTitle').textContent=titles[p]||'POS';
   document.getElementById('view').innerHTML=P[p]?P[p]():'';
   if(p==='kasir')renderKasir();
@@ -1648,6 +1662,161 @@ P.logubah=()=>{
   return head+warn+filters;
 };
 
+// ===== Monitor Antrian Sinkronisasi (dev) =====
+let SINKRON=[],SINKRON_ST='idle';
+async function loadSinkron(){
+  if(!S.url){SINKRON_ST='nourl';sinkronRender();return}
+  try{
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'bacaStatusPerangkat'})})).json();
+    if(j.status==='denied'){SINKRON_ST='denied';sinkronRender();return}
+    SINKRON=Array.isArray(j.rows)?j.rows:[]; SINKRON_ST='ok';
+  }catch(e){SINKRON_ST='err'}
+  sinkronRender();
+}
+function sinkronRender(){ if(cur==='sinkron'&&window.CURRENT) document.getElementById('view').innerHTML=P.sinkron(); }
+P.sinkron=()=>{
+  if(!window.CURRENT||window.CURRENT.role!=='dev') return '<div class="card">Halaman ini tidak tersedia.</div>';
+  if(SINKRON_ST==='idle'){SINKRON_ST='loading';loadSinkron()}
+  const info='<div class="card" style="margin-bottom:12px"><b>Perangkat ini:</b> '+(OUT.length?('<span style="color:#b33;font-weight:700">'+OUT.length+' perubahan menunggu dikirim</span>'):'<span style="color:#2a7a2a;font-weight:700">Semua tersinkron</span>')+'</div>';
+  const head='<div class="row" style="align-items:center;margin-bottom:12px"><div style="flex:1;color:var(--muted);font-size:12px">Status sinkronisasi tiap perangkat yang pernah login, dilaporkan otomatis secara berkala.</div><button class="btn o" style="flex:none" onclick="SINKRON_ST=\'idle\';sinkronRender()">↻ Muat ulang</button></div>';
+  if(SINKRON_ST==='loading') return info+head+'<div class="card" style="color:var(--muted)">Memuat status perangkat...</div>';
+  if(SINKRON_ST==='nourl') return info+head+'<div class="card">URL server belum diatur.</div>';
+  if(SINKRON_ST==='denied') return info+head+'<div class="card">Tidak diizinkan melihat halaman ini.</div>';
+  const warn=SINKRON_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari server.</div>':'';
+  const rows=SINKRON.map(x=>{
+    const antrianTxt=x.antrian>0?'<span style="color:#b33;font-weight:700">'+x.antrian+' menunggu</span>':'<span style="color:#2a7a2a">Tersinkron</span>';
+    return '<tr><td><b>'+E(x.nama||'-')+'</b><br><span style="color:var(--muted);font-size:11px">'+E(x.username||'')+' · '+E(x.role||'')+'</span><td>'+E(x.perangkat||'-')+'<td>'+antrianTxt+'<td>'+(x.gagal?'<span style="color:#b33">'+E(x.gagal)+'</span>':'<span style="color:var(--muted)">-</span>')+'<td>'+E(fmtWaktu(new Date(String(x.waktu||'').replace(' ','T')).getTime()))+'</tr>';
+  }).join('')||'<tr><td colspan="5" style="color:var(--muted)">Belum ada perangkat yang lapor status.</td></tr>';
+  return info+head+warn+'<div class="card"><h3>Status Perangkat</h3><div class="table-wrap"><table><tr><th>Pengguna<th>Perangkat<th>Antrian<th>Pesan Gagal Terakhir<th>Waktu Lapor</tr>'+rows+'</table></div></div>';
+};
+
+// ===== Log Error Aplikasi (dev) =====
+let ERRLOG=[],ERRLOG_ST='idle';
+async function loadErrorLog(){
+  if(!S.url){ERRLOG_ST='nourl';errlogRender();return}
+  try{
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'bacaLogError',limit:1000})})).json();
+    if(j.status==='denied'){ERRLOG_ST='denied';errlogRender();return}
+    ERRLOG=Array.isArray(j.rows)?j.rows:[]; ERRLOG_ST='ok';
+  }catch(e){ERRLOG_ST='err'}
+  errlogRender();
+}
+function errlogRender(){ if(cur==='errorlog'&&window.CURRENT) document.getElementById('view').innerHTML=P.errorlog(); }
+function errlogExport(){
+  const cols=['waktu','nama','role','perangkat','pesan','detail'];
+  const esc=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const csv=cols.join(',')+'\n'+ERRLOG.map(r=>cols.map(c=>esc(r[c])).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='log-error-'+today()+'.csv';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+P.errorlog=()=>{
+  if(!window.CURRENT||window.CURRENT.role!=='dev') return '<div class="card">Halaman ini tidak tersedia.</div>';
+  if(ERRLOG_ST==='idle'){ERRLOG_ST='loading';loadErrorLog()}
+  const head='<div class="row" style="align-items:center;margin-bottom:12px"><div style="flex:1;color:var(--muted);font-size:12px">Error yang tertangkap otomatis di perangkat pengguna (klik baris untuk lihat rincian teknis).</div><button class="btn o" style="flex:none" onclick="ERRLOG_ST=\'idle\';errlogRender()">↻ Muat ulang</button><button class="btn o" style="flex:none" onclick="errlogExport()">Unduh CSV</button></div>';
+  if(ERRLOG_ST==='loading') return head+'<div class="card" style="color:var(--muted)">Memuat log error...</div>';
+  if(ERRLOG_ST==='nourl') return head+'<div class="card">URL server belum diatur.</div>';
+  if(ERRLOG_ST==='denied') return head+'<div class="card">Tidak diizinkan melihat halaman ini.</div>';
+  const warn=ERRLOG_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari server.</div>':'';
+  const list=ERRLOG.slice(0,300);
+  const rows=list.map((x,i)=>{
+    const idDet='errDet'+i;
+    return '<tr style="cursor:pointer" onclick="document.getElementById(\''+idDet+'\').classList.toggle(\'show\')"><td>'+E(fmtWaktu(new Date(String(x.waktu||'').replace(' ','T')).getTime()))+'<td><b>'+E(x.nama||'-')+'</b><br><span style="color:var(--muted);font-size:11px">'+E(x.role||'')+'</span><td>'+E(x.perangkat||'-')+'<td>'+E(x.pesan||'-')+' <span style="color:var(--navy);font-size:11px;font-weight:600">▾ rincian</span></tr>'+
+      '<tr class="pb-detail" id="'+idDet+'"><td colspan="4"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Detail teknis:</div><pre style="white-space:pre-wrap;font-size:11.5px;margin:0;font-family:monospace">'+E(x.detail||'-')+'</pre></td></tr>';
+  }).join('')||'<tr><td colspan="4" style="color:var(--muted)">Tidak ada error tercatat.</td></tr>';
+  return head+warn+'<div class="card"><h3>Log Error Aplikasi</h3><div class="table-wrap"><table><tr><th>Waktu<th>Pengguna<th>Perangkat<th>Pesan</tr>'+rows+'</table></div>'+(ERRLOG.length>300?'<p style="color:var(--muted);font-size:12px;margin-top:8px">Menampilkan 300 dari '+ERRLOG.length+'. Gunakan Unduh CSV untuk data lengkap.</p>':'')+'</div>';
+};
+
+// ===== Sesi & Perangkat Aktif (dev) =====
+let SESIAKTIF=[],SESIAKTIF_ST='idle';
+async function loadSesiAktif(){
+  if(!S.url){SESIAKTIF_ST='nourl';sesiaktifRender();return}
+  try{
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'bacaSesiAktif'})})).json();
+    if(j.status==='denied'){SESIAKTIF_ST='denied';sesiaktifRender();return}
+    SESIAKTIF=Array.isArray(j.rows)?j.rows:[]; SESIAKTIF_ST='ok';
+  }catch(e){SESIAKTIF_ST='err'}
+  sesiaktifRender();
+}
+function sesiaktifRender(){ if(cur==='sesiaktif'&&window.CURRENT) document.getElementById('view').innerHTML=P.sesiaktif(); }
+async function paksaLogoutPerangkat(id,nama){
+  if(!await tanya('Paksa keluarkan "'+nama+'" dari perangkatnya sekarang? Pengguna akan diminta login ulang.')) return;
+  try{
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'paksaLogout',id})})).json();
+    if(j.status==='ok'){ toast('Berhasil memaksa keluar '+nama); SESIAKTIF_ST='idle'; sesiaktifRender(); }
+    else alert(j.message||'Gagal memaksa keluar');
+  }catch(e){ alert('Tidak bisa menghubungi server'); }
+}
+P.sesiaktif=()=>{
+  if(!window.CURRENT||window.CURRENT.role!=='dev') return '<div class="card">Halaman ini tidak tersedia.</div>';
+  if(SESIAKTIF_ST==='idle'){SESIAKTIF_ST='loading';loadSesiAktif()}
+  const head='<div class="row" style="align-items:center;margin-bottom:12px"><div style="flex:1;color:var(--muted);font-size:12px">Akun yang sedang login di perangkat masing-masing. Satu akun hanya bisa aktif di satu perangkat.</div><button class="btn o" style="flex:none" onclick="SESIAKTIF_ST=\'idle\';sesiaktifRender()">↻ Muat ulang</button></div>';
+  if(SESIAKTIF_ST==='loading') return head+'<div class="card" style="color:var(--muted)">Memuat sesi aktif...</div>';
+  if(SESIAKTIF_ST==='nourl') return head+'<div class="card">URL server belum diatur.</div>';
+  if(SESIAKTIF_ST==='denied') return head+'<div class="card">Tidak diizinkan melihat halaman ini.</div>';
+  const warn=SESIAKTIF_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari server.</div>':'';
+  const rows=SESIAKTIF.map(x=>{
+    return '<tr><td><b>'+E(x.nama||'-')+'</b><br><span style="color:var(--muted);font-size:11px">'+E(x.username||'')+' · '+E(x.role||'')+'</span><td>'+E(x.info||'-')+'<td>'+E(fmtWaktu(x.waktu))+'<td><button class="btn x" style="padding:5px 10px;font-size:12px" onclick="paksaLogoutPerangkat(\''+x.id+'\',\''+E(x.nama||x.username||'').replace(/'/g,"\\'")+'\')">Paksa Logout</button></tr>';
+  }).join('')||'<tr><td colspan="4" style="color:var(--muted)">Tidak ada sesi aktif.</td></tr>';
+  return head+warn+'<div class="card"><h3>Sesi Aktif</h3><div class="table-wrap"><table><tr><th>Pengguna<th>Perangkat<th>Terakhir Aktif<th></tr>'+rows+'</table></div></div>';
+};
+
+// ===== Kesehatan Sistem & Mode Pemeliharaan (dev) =====
+let KESEHATAN=null,KESEHATAN_ST='idle';
+async function loadKesehatan(){
+  if(!S.url){KESEHATAN_ST='nourl';kesehatanRender();return}
+  try{
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'cekKesehatan'})})).json();
+    if(j.status==='denied'){KESEHATAN_ST='denied';kesehatanRender();return}
+    KESEHATAN=j.hasil; KESEHATAN_ST='ok';
+  }catch(e){KESEHATAN_ST='err'}
+  kesehatanRender();
+}
+function kesehatanRender(){ if(cur==='kesehatan'&&window.CURRENT) document.getElementById('view').innerHTML=P.kesehatan(); }
+async function toggleMaintenance(aktif){
+  const pesan=aktif?'Aktifkan Mode Pemeliharaan? Pengguna selain pemilik/dev TIDAK akan bisa menyimpan data apa pun sampai dimatikan lagi.':'Matikan Mode Pemeliharaan? Semua pengguna akan bisa menyimpan data kembali seperti biasa.';
+  if(!await tanya(pesan)) return;
+  try{
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'setMaintenance',aktif})})).json();
+    if(j.status==='ok'){ toast(aktif?'Mode pemeliharaan diaktifkan':'Mode pemeliharaan dimatikan'); KESEHATAN_ST='idle'; kesehatanRender(); }
+    else alert(j.message||'Gagal mengubah mode pemeliharaan');
+  }catch(e){ alert('Tidak bisa menghubungi server'); }
+}
+P.kesehatan=()=>{
+  if(!window.CURRENT||window.CURRENT.role!=='dev') return '<div class="card">Halaman ini tidak tersedia.</div>';
+  if(KESEHATAN_ST==='idle'){KESEHATAN_ST='loading';loadKesehatan()}
+  const head='<div class="row" style="align-items:center;margin-bottom:12px"><div style="flex:1;color:var(--muted);font-size:12px">Pemeriksaan struktur data & properti sistem, plus kendali mode pemeliharaan.</div><button class="btn o" style="flex:none" onclick="KESEHATAN_ST=\'idle\';kesehatanRender()">↻ Jalankan Ulang</button></div>';
+  if(KESEHATAN_ST==='loading') return head+'<div class="card" style="color:var(--muted)">Menjalankan pemeriksaan...</div>';
+  if(KESEHATAN_ST==='nourl') return head+'<div class="card">URL server belum diatur.</div>';
+  if(KESEHATAN_ST==='denied') return head+'<div class="card">Tidak diizinkan melihat halaman ini.</div>';
+  if(KESEHATAN_ST==='err'||!KESEHATAN) return head+'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari server.</div>';
+  const h=KESEHATAN;
+  const maintCard=h.properti.maintenance?
+    '<div class="card" style="border-color:#f0d58c;background:#fffaf0"><h3>⚠ Mode Pemeliharaan AKTIF</h3><p style="font-size:12px;color:var(--muted)">Pengguna selain pemilik/dev tidak bisa menyimpan data saat ini.</p><button class="btn" onclick="toggleMaintenance(false)">Matikan Mode Pemeliharaan</button></div>':
+    '<div class="card"><h3>Mode Pemeliharaan</h3><p style="font-size:12px;color:var(--muted)">Nonaktif — semua pengguna bisa menyimpan data seperti biasa. Aktifkan sesaat sebelum melakukan perubahan/migrasi besar.</p><button class="btn o" onclick="toggleMaintenance(true)">Aktifkan Mode Pemeliharaan</button></div>';
+  const sheetRows=h.sheets.map(s=>'<tr><td>'+E(s.nama)+'<td>'+(s.ada?'<span style="color:#2a7a2a">✓ Ada</span>':'<span style="color:#b33">✕ Tidak ada</span>')+'<td>'+(s.ada?s.baris:'-')+'<td>'+(s.masalah?'<span style="color:#b33">'+E(s.masalah)+'</span>':'<span style="color:var(--muted)">-</span>')+'</tr>').join('');
+  const cek=(ok,label)=>'<span style="margin-right:16px">'+(ok?'<span style="color:#2a7a2a">✓</span>':'<span style="color:#b33">✕</span>')+' '+label+'</span>';
+  const propCard='<div class="card"><h3>Properti Sistem</h3><p>'+cek(h.properti.secret,'Kunci enkripsi (SECRET)')+cek(h.properti.kode,'Kode Harga diatur')+cek(h.properti.devAkun,'Akun developer dikonfigurasi')+'</p></div>';
+  return head+maintCard+propCard+'<div class="card"><h3>Struktur Data (Sheet)</h3><div class="table-wrap"><table><tr><th>Sheet<th>Status<th>Jumlah Baris<th>Masalah</tr>'+sheetRows+'</table></div><p style="font-size:11px;color:var(--muted);margin-top:8px">Diperiksa: '+E(fmtWaktu(new Date(String(h.waktu||'').replace(' ','T')).getTime()))+'</p></div>';
+};
+
+// ===== Lapor status perangkat & error aplikasi ke server (buat Monitor Sinkronisasi & Log Error dev) =====
+let _lastSyncError='';
+async function laporStatusPerangkat(){
+  if(!S.url||!tok()||!window.CURRENT) return;
+  try{
+    await fetch(S.url,{method:'POST',body:JSON.stringify({action:'lapor_status',alat:localStorage.getItem('alat')||'',perangkat:deviceInfo(),antrian:OUT.length,gagal:_lastSyncError})});
+  }catch(e){ /* diam-diam gagal, tidak kritis */ }
+}
+setInterval(laporStatusPerangkat,120000);
+let _errReportCount=0;
+function laporErrorKlien(pesan,detail){
+  if(!S.url||!tok()||!window.CURRENT) return;
+  if(_errReportCount>=8) return; // batasi supaya tidak membanjiri log kalau ada error berulang
+  _errReportCount++;
+  fetch(S.url,{method:'POST',body:JSON.stringify({action:'lapor_error',alat:localStorage.getItem('alat')||'',perangkat:deviceInfo(),pesan:String(pesan||'').slice(0,300),detail:String(detail||'').slice(0,2000)})}).catch(()=>{});
+}
+window.addEventListener('error',e=>{ laporErrorKlien(e.message||'Error tidak diketahui', (e.filename||'')+':'+(e.lineno||'')+' '+(e.error&&e.error.stack?e.error.stack:'')); });
+window.addEventListener('unhandledrejection',e=>{ const r=e.reason; laporErrorKlien('Promise ditolak: '+(r&&r.message?r.message:String(r)), r&&r.stack?r.stack:''); });
 
 // ===== Ikon tab browser (favicon) =====
 function applyFavicon(){
@@ -1743,7 +1912,11 @@ const backupBanner=()=>{
   if(d!==null&&d<7) return '';
   return '<div class="card" style="border-color:#e8b4b8;background:#fff5f5;margin-bottom:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><strong>⚠ '+(d===null?'Belum pernah backup.':'Sudah '+d+' hari belum backup.')+'</strong> Unduh salinan data agar aman.</span><button class="btn" onclick="downloadBackup()">Backup sekarang</button></div>';
 };
-{const _set0=P.set,_dash0=P.dash;P.set=()=>_set0()+faviconCard()+pemilikCard()+backupCard();P.dash=()=>backupBanner()+_dash0();}
+const maintenanceBanner=()=>{
+  if(!window.CURRENT||!['pemilik','dev'].includes(window.CURRENT.role)||!window._maintenanceActive) return '';
+  return '<div class="card" style="border-color:#f0d58c;background:#fffaf0;margin-bottom:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><strong>⚠ Mode Pemeliharaan sedang aktif.</strong> Pengguna lain tidak bisa menyimpan data.</span><button class="btn o" onclick="go(\'kesehatan\')">Buka Kesehatan Sistem</button></div>';
+};
+{const _set0=P.set,_dash0=P.dash;P.set=()=>_set0()+faviconCard()+pemilikCard()+backupCard();P.dash=()=>maintenanceBanner()+backupBanner()+_dash0();}
 
 // ===== Developer Tools (hanya terlihat & bisa dibuka oleh akun developer) =====
 async function resetDataLokal(){
