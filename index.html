@@ -1049,7 +1049,7 @@ function tampilkanSelamatDatang(user){
   m.querySelectorAll('.farewell-logo,.farewell-card h2,.farewell-sub,.farewell-dots').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation=''});
   const tutupWelcome=()=>{ m.classList.remove('show'); clearTimeout(window._welcomeTimer); m.onclick=null; };
   clearTimeout(window._welcomeTimer);
-  window._welcomeTimer=setTimeout(tutupWelcome,1900);
+  window._welcomeTimer=setTimeout(tutupWelcome,3600);
   m.onclick=e=>{ if(e.target===m) tutupWelcome(); };
 }
 async function doLogin(){
