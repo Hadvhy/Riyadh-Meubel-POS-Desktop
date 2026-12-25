@@ -118,14 +118,43 @@ th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-
 th{color:var(--muted);font-weight:500;font-size:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .row>*{flex:1;min-width:140px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#20343d;color:#fff;padding:11px 18px;border-radius:10px;box-shadow:var(--shadow);display:none;z-index:50}
-.modal{display:none;position:fixed;inset:0;background:#101b20a8;z-index:100;place-items:center;padding:20px}
-.modal.show{display:grid}
+.toast{position:fixed;bottom:24px;left:50%;background:#20343d;color:#fff;padding:12px 20px;border-radius:12px;box-shadow:0 16px 38px -12px #00000060;z-index:150;font-weight:600;font-size:13px;opacity:0;visibility:hidden;transform:translate(-50%,14px) scale(.97);transition:opacity .22s ease,transform .22s cubic-bezier(.22,.9,.3,1.2),visibility 0s linear .22s}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);transition:opacity .22s ease,transform .22s cubic-bezier(.22,.9,.3,1.2)}
+button{transition:transform .12s ease,filter .15s ease,box-shadow .15s ease}
+button:active{transform:scale(.96)}
+.modal{display:none;position:fixed;inset:0;background:#101b20b0;z-index:100;place-items:center;padding:18px;backdrop-filter:blur(0px);opacity:0}
+.modal.show{display:grid;animation:backdropIn .28s ease forwards}
+@keyframes backdropIn{from{opacity:0;backdrop-filter:blur(0)}to{opacity:1;backdrop-filter:blur(3px)}}
 .modal-card{width:min(420px,100%);background:var(--paper);border-radius:16px;padding:24px;text-align:center}
+.modal.show .modal-card{animation:modalPop .4s cubic-bezier(.2,.9,.28,1.28)}
+@keyframes modalPop{0%{opacity:0;transform:translateY(22px) scale(.9)}100%{opacity:1;transform:translateY(0) scale(1)}}
 .modal-actions{display:flex;gap:9px;margin-top:20px}
 .modal-actions button{flex:1;padding:11px;border-radius:9px}
 .secondary{background:#eee8df;color:#5c5145}
+.secondary:hover{background:#e4ddd1}
 .primary{background:var(--navy);color:white}
+.primary:hover{filter:brightness(1.08)}
+.success-card{width:min(440px,100%);padding:30px 26px 26px;overflow:visible}
+.success-check{display:grid;place-items:center;margin:2px 0 14px}
+.success-check svg{width:86px;height:86px;overflow:visible}
+.success-ring{fill:none;stroke:var(--green);stroke-width:5;stroke-linecap:round;stroke-dasharray:252;stroke-dashoffset:252;transform-origin:center;animation:ringDraw .55s cubic-bezier(.3,.7,.3,1) .05s forwards}
+.success-ring-bg{fill:#eaf6f1;stroke:none}
+.success-tick{fill:none;stroke:var(--green);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:tickDraw .35s ease-out .5s forwards}
+@keyframes ringDraw{to{stroke-dashoffset:0}}
+@keyframes tickDraw{to{stroke-dashoffset:0}}
+.success-card h2{font-size:22px;margin:2px 0 4px;letter-spacing:-.4px}
+.success-no{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.6}
+.success-no b{color:var(--ink)}
+.success-amounts{background:var(--cream);border:1px solid var(--line);border-radius:13px;padding:14px 16px;margin-bottom:12px;text-align:left;opacity:0;animation:rowFade .35s ease .35s forwards}
+.success-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#6b747a;padding:5px 0}
+.success-row b{color:var(--ink);font-weight:700;font-size:13px}
+.success-kembali{background:linear-gradient(135deg,#eafaf3,#dff3ea);border:1px solid #bfe4d4;border-radius:14px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;opacity:0;transform:translateY(8px);animation:rowFade .4s cubic-bezier(.2,.9,.3,1.1) .55s forwards}
+.success-kembali .lbl{text-align:left}
+.success-kembali .lbl span{display:block;font-size:10.5px;letter-spacing:1.3px;font-weight:700;color:var(--green);text-transform:uppercase}
+.success-kembali .lbl small{color:#5c8d7c;font-size:11px;font-weight:600}
+.success-kembali strong{font-size:clamp(24px,7vw,32px);color:#1d6e52;font-weight:800;letter-spacing:-.6px;white-space:nowrap}
+@keyframes rowFade{to{opacity:1;transform:translateY(0)}}
+@media (max-width:420px){.success-card{padding:24px 18px 20px}.success-kembali strong{font-size:24px}}
 .hamb{display:none;background:var(--navy);color:#fff;border-radius:8px;padding:8px 11px}
 .logo-preview{width:80px;height:80px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;overflow:hidden;background:#f9f6f1}
 .logo-preview img{max-width:100%;max-height:100%;object-fit:contain}
@@ -258,7 +287,15 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 </main>
 </div>
 <div class="toast" id="toast"></div>
-<div class="modal" id="modal"><div class="modal-card"><div style="font-size:38px;color:#32856c">✓</div><div class="eyebrow">TRANSAKSI BERHASIL</div><h2>Pembayaran diterima!</h2><p id="receiptText"></p><div class="modal-actions"><button class="secondary" onclick="closeModal()">Tutup</button><button class="primary" onclick="printReceipt()">Cetak Struk</button></div></div></div>
+<div class="modal" id="modal"><div class="modal-card success-card">
+  <div class="success-check"><svg viewBox="0 0 90 90"><circle class="success-ring-bg" cx="45" cy="45" r="40"></circle><circle class="success-ring" cx="45" cy="45" r="40"></circle><path class="success-tick" d="M25 47 L39 61 L66 28"></path></svg></div>
+  <div class="eyebrow">TRANSAKSI BERHASIL</div>
+  <h2>Pembayaran Diterima!</h2>
+  <div class="success-no" id="receiptNo"></div>
+  <div class="success-amounts" id="receiptRows"></div>
+  <div class="success-kembali"><div class="lbl"><span>Uang Kembali</span><small>Dikembalikan ke pelanggan</small></div><strong id="receiptKembali">Rp 0</strong></div>
+  <div class="modal-actions"><button class="secondary" onclick="closeModal()">Tutup</button><button class="primary" onclick="printReceipt()">🖨️ Cetak Struk</button></div>
+</div></div>
 
 <script>
 // ===== Dialog aplikasi (pengganti alert/confirm/prompt bawaan browser) =====
@@ -392,7 +429,7 @@ function getAllKategori(){
   return [...new Set([...DEFAULT_KATEGORI,...custom])].sort();
 }
 
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(window._t);window._t=setTimeout(()=>t.style.display='none',2400)}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(window._t);window._t=setTimeout(()=>t.classList.remove('show'),2400)}
 
 // ===== Indikator Online & Status Simpan =====
 let _revertSt=null;
@@ -709,10 +746,20 @@ async function checkout(){
   C.forEach(i=>{const p=DB.Produk.find(x=>x.id===i.id);if(p)p.stok-=i.qty});
   DB.Penjualan.push(t);sync('Penjualan');sync('Produk');ensureMitra('Pelanggan',t.pelanggan);
   lastReceipt=t;
-  document.getElementById('receiptText').textContent=t.no+' · '+t.pelanggan+' · '+R(t.total);
+  tampilkanSukses(t);
   document.getElementById('modal').classList.add('show');
   C=[];K={pelanggan:'',diskon:0,metode:'Tunai',bayar:0};
   renderKasir();
+}
+function tampilkanSukses(t){
+  const kembali=Math.max((+t.bayar||0)-t.total,0);
+  document.getElementById('receiptNo').innerHTML=t.no+'<br><b>'+E(t.pelanggan)+'</b> · '+jamSingkat();
+  document.getElementById('receiptRows').innerHTML=
+    '<div class="success-row"><span>Total Belanja</span><b>'+R(t.total)+'</b></div>'+
+    (t.metode==='Tunai'?'<div class="success-row"><span>Tunai Diterima</span><b>'+R(t.bayar)+'</b></div>':'<div class="success-row"><span>Metode Bayar</span><b>'+E(t.metode)+'</b></div>');
+  document.getElementById('receiptKembali').textContent=R(kembali);
+  // Memicu ulang animasi setiap kali modal dibuka (restart keyframes meski elemen sama)
+  document.querySelectorAll('#modal .success-ring,#modal .success-tick,#modal .success-amounts,#modal .success-kembali').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation=''});
 }
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 function printReceipt(){if(!lastReceipt)return;const t=lastReceipt;const w=window.open('','_blank','width=360,height=650');if(!w)return toast('Izinkan pop-up');
