@@ -2,14 +2,15 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Riyadh Meubel POS</title>
-<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#9e1b25">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Riyadh POS">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- manifest & apple-touch-icon dipasang lewat JS (applyFavicon/applyManifest) karena aplikasi ini
+     satu-file: file manifest.json/apple-touch-icon.png terpisah tidak benar-benar ada di server. -->
 <script src="config.js" onerror="void 0"></script>
 <style>
 :root{--navy:#c1121f;--navy2:#e63946;--wood:#986b46;--gold:#d5ad72;--cream:#f6f2eb;--paper:#fffdf9;--ink:#263238;--muted:#879096;--line:#e9e3da;--green:#32856c;--red:#c75c50;--shadow:0 12px 35px #182b3510}
@@ -190,8 +191,11 @@ dialog.rm-dialog input:focus{outline:none;border-color:var(--wood);box-shadow:0 
 .role-badge{display:inline-block;background:var(--wood);color:#fff;padding:2px 8px;border-radius:6px;font-size:10px;margin-left:6px}
 
 /* Login Screen Styles */
-.login-screen{position:fixed;inset:0;background:#f4f6f8;display:flex;align-items:center;justify-content:center;z-index:300;padding:20px}
-.login-container{width:min(960px,100%);background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.08);display:grid;grid-template-columns:1.1fr 1fr;min-height:560px}
+/* overflow-y:auto + margin:auto (bukan flex align-items:center) supaya kalau kartu login lebih
+   tinggi dari layar (HP layar pendek/keyboard terbuka/Safari iOS), pengguna tetap bisa scroll
+   sampai ke bagian paling atas & bawah -- align-items:center pada flex tidak bisa discroll ke awal. */
+.login-screen{position:fixed;inset:0;background:#f4f6f8;z-index:300;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.login-container{width:min(960px,100%);margin:auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.08);display:grid;grid-template-columns:1.1fr 1fr;min-height:560px}
 .login-left{background:linear-gradient(160deg,#e63946 0%,#c1121f 50%,#a4161a 100%);color:#fff;padding:40px 36px;position:relative;display:flex;flex-direction:column;justify-content:space-between}
 .login-watermark{align-self:center;flex-shrink:0;margin-top:14px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(213,173,114,.5);color:#f3e6cf;font-size:11.5px;letter-spacing:.3px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(3px);box-shadow:0 8px 20px -8px #00000040;opacity:0;animation:rowFade .5s ease .3s forwards}
 .login-watermark b{color:var(--gold);font-weight:700}
@@ -236,11 +240,12 @@ dialog.rm-dialog input:focus{outline:none;border-color:var(--wood);box-shadow:0 
   .side-close{display:flex;align-items:center;justify-content:center;position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:#ffffff2e;color:#fff;font-size:18px;font-weight:700;line-height:1}
   .sidebar .brand{padding-right:42px}
   .app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:20;left:-260px;top:0;bottom:0;width:246px;transition:.25s;box-shadow:20px 0 40px #0002}.sidebar.open{left:0}.main{padding:17px 14px 28px}.topbar h1{font-size:20px}.hamb{display:block}.top-actions .date-chip{display:none}.profile span{display:none}.layout{grid-template-columns:1fr}.cart{position:static}
-  .login-container{grid-template-columns:1fr}
-  .login-left{min-height:240px;padding:24px 20px}
+  .login-container{grid-template-columns:1fr;min-height:auto}
+  .login-left{min-height:auto;padding:24px 20px}
   .promo h1{font-size:24px}
-  .login-right{padding:32px 24px}
+  .login-right{padding:28px 24px}
   .phone{width:140px;height:280px}
+  .login-screen{padding:12px}
 }
 </style>
 </head>
@@ -1818,13 +1823,49 @@ function laporErrorKlien(pesan,detail){
 window.addEventListener('error',e=>{ laporErrorKlien(e.message||'Error tidak diketahui', (e.filename||'')+':'+(e.lineno||'')+' '+(e.error&&e.error.stack?e.error.stack:'')); });
 window.addEventListener('unhandledrejection',e=>{ const r=e.reason; laporErrorKlien('Promise ditolak: '+(r&&r.message?r.message:String(r)), r&&r.stack?r.stack:''); });
 
-// ===== Ikon tab browser (favicon) =====
+// ===== Ikon tab browser (favicon), ikon Add to Home Screen (iOS/Android) & manifest =====
+// Aplikasi ini satu file HTML saja, jadi file "manifest.json"/"apple-touch-icon.png" terpisah
+// tidak pernah benar-benar ada di server manapun ia dijalankan -- makanya ikon "Add to Home
+// Screen" di iPhone/Android dulu gagal/blank. Semuanya dibuat di sini lewat JS (data URL/Blob)
+// supaya selalu ada ikon yang valid, baik toko sudah upload logo sendiri maupun belum.
+let _defaultIconUrl='';
+function ikonBawaan_(){
+  if(_defaultIconUrl) return _defaultIconUrl;
+  const c=document.createElement('canvas'); c.width=c.height=192;
+  const ctx=c.getContext('2d');
+  const g=ctx.createLinearGradient(0,0,192,192); g.addColorStop(0,'#e63946'); g.addColorStop(1,'#82161f');
+  ctx.fillStyle=g; ctx.fillRect(0,0,192,192);
+  ctx.fillStyle='#f3e6cf'; ctx.font='700 108px system-ui,-apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('R',96,108);
+  _defaultIconUrl=c.toDataURL('image/png');
+  return _defaultIconUrl;
+}
 function applyFavicon(){
-  const src=S.favicon||S.logo||'';
-  if(!src||!document.head) return;
+  if(!document.head) return;
+  const src=S.favicon||S.logo||ikonBawaan_();
   let l=document.getElementById('favicon');
   if(!l){l=document.createElement('link');l.id='favicon';l.rel='icon';document.head.appendChild(l)}
   l.removeAttribute('type'); l.href=src;
+  let a=document.getElementById('appleIcon');
+  if(!a){a=document.createElement('link');a.id='appleIcon';a.rel='apple-touch-icon';document.head.appendChild(a)}
+  a.href=src;
+  applyManifest_(src);
+}
+let _manifestBlobUrl='';
+function applyManifest_(iconSrc){
+  try{
+    const manifest={
+      name:(S.nama||'Riyadh Meubel')+' POS', short_name:(S.nama||'Riyadh POS').slice(0,14),
+      start_url:'.', display:'standalone', background_color:'#f4f6f8', theme_color:'#9e1b25',
+      icons:[{src:iconSrc,sizes:'192x192',type:'image/png'},{src:iconSrc,sizes:'512x512',type:'image/png'}]
+    };
+    const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+    if(_manifestBlobUrl) URL.revokeObjectURL(_manifestBlobUrl);
+    _manifestBlobUrl=URL.createObjectURL(blob);
+    let m=document.getElementById('manifestLink');
+    if(!m){m=document.createElement('link');m.id='manifestLink';m.rel='manifest';document.head.appendChild(m)}
+    m.href=_manifestBlobUrl;
+  }catch(e){ /* manifest tidak kritis, abaikan kalau gagal (mis. browser lama) */ }
 }
 function shrinkIcon(dataUrl,cb){
   const img=new Image();
