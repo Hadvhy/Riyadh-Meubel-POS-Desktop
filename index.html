@@ -16,8 +16,11 @@
 :root{--navy:#c1121f;--navy2:#e63946;--wood:#986b46;--gold:#d5ad72;--cream:#f6f2eb;--paper:#fffdf9;--ink:#263238;--muted:#879096;--line:#e9e3da;--green:#32856c;--red:#c75c50;--shadow:0 12px 35px #182b3510}
 *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
-.app{min-height:100vh;display:grid;grid-template-columns:246px 1fr}
-.sidebar{background:linear-gradient(180deg,#9e1b25 0%,#82161f 100%);color:#fff;padding:26px 17px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh;overflow-y:auto}
+/* 100dvh (dengan fallback 100vh utk browser lama) dipakai supaya tinggi tidak "terkunci" ke
+   ukuran viewport awal -- 100vh statis di Safari iOS tidak menyesuaikan saat address bar/safe
+   area berubah (terutama saat dibuka sebagai app Add to Home Screen), terasa kaku/terpotong. */
+.app{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:246px 1fr}
+.sidebar{background:linear-gradient(180deg,#9e1b25 0%,#82161f 100%);color:#fff;padding:26px 17px;padding-top:calc(26px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:12px;padding:0 8px}
 .brand-mark{width:42px;height:42px;border:1px solid #b99567;border-radius:13px;display:grid;place-items:center;color:var(--gold);font-size:22px;overflow:hidden;background:#ffffff10}
 .brand-mark img{width:100%;height:100%;object-fit:cover}
@@ -41,7 +44,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
 .sjt td{padding:4px 4px}
 details.sjd>summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none}
 details.sjd>summary::before{content:'▸ ';color:var(--muted)}details.sjd[open]>summary::before{content:'▾ '}
-.main{min-width:0;padding:27px 30px 35px}
+.main{min-width:0;padding:27px 30px 35px;padding-bottom:calc(35px + env(safe-area-inset-bottom))}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}
 .eyebrow{color:var(--wood);font-size:10px;letter-spacing:2px;font-weight:700}
 .topbar h1{font-size:25px;margin:4px 0 0;letter-spacing:-.7px}
@@ -185,7 +188,8 @@ dialog.rm-dialog input:focus{outline:none;border-color:var(--wood);box-shadow:0 
 .farewell-dots span:nth-child(2){animation-delay:.15s}
 .farewell-dots span:nth-child(3){animation-delay:.3s}
 @keyframes dotBounce{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-6px)}}
-.hamb{display:none;background:var(--navy);color:#fff;border-radius:8px;padding:8px 11px}
+/* min 44x44 (standar area sentuh Apple) supaya tombol sidebar tidak sulit dipencet di iPhone */
+.hamb{display:none;background:var(--navy);color:#fff;border-radius:8px;padding:8px 11px;min-width:44px;min-height:44px;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
 .logo-preview{width:80px;height:80px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;overflow:hidden;background:#f9f6f1}
 .logo-preview img{max-width:100%;max-height:100%;object-fit:contain}
 .role-badge{display:inline-block;background:var(--wood);color:#fff;padding:2px 8px;border-radius:6px;font-size:10px;margin-left:6px}
@@ -194,7 +198,7 @@ dialog.rm-dialog input:focus{outline:none;border-color:var(--wood);box-shadow:0 
 /* overflow-y:auto + margin:auto (bukan flex align-items:center) supaya kalau kartu login lebih
    tinggi dari layar (HP layar pendek/keyboard terbuka/Safari iOS), pengguna tetap bisa scroll
    sampai ke bagian paling atas & bawah -- align-items:center pada flex tidak bisa discroll ke awal. */
-.login-screen{position:fixed;inset:0;background:#f4f6f8;z-index:300;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.login-screen{position:fixed;inset:0;background:#f4f6f8;z-index:300;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));overflow-y:auto;-webkit-overflow-scrolling:touch}
 .login-container{width:min(960px,100%);margin:auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.08);display:grid;grid-template-columns:1.1fr 1fr;min-height:560px}
 .login-left{background:linear-gradient(160deg,#e63946 0%,#c1121f 50%,#a4161a 100%);color:#fff;padding:40px 36px;position:relative;display:flex;flex-direction:column;justify-content:space-between}
 .login-watermark{align-self:center;flex-shrink:0;margin-top:14px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(213,173,114,.5);color:#f3e6cf;font-size:11.5px;letter-spacing:.3px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(3px);box-shadow:0 8px 20px -8px #00000040;opacity:0;animation:rowFade .5s ease .3s forwards}
@@ -237,9 +241,9 @@ dialog.rm-dialog input:focus{outline:none;border-color:var(--wood);box-shadow:0 
 .side-backdrop,.side-close{display:none}
 @media(max-width:760px){
   .side-backdrop.show{display:block;position:fixed;inset:0;background:#0007;z-index:19}
-  .side-close{display:flex;align-items:center;justify-content:center;position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:#ffffff2e;color:#fff;font-size:18px;font-weight:700;line-height:1}
+  .side-close{display:flex;align-items:center;justify-content:center;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:36px;height:36px;border-radius:50%;background:#ffffff2e;color:#fff;font-size:18px;font-weight:700;line-height:1}
   .sidebar .brand{padding-right:42px}
-  .app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:20;left:-260px;top:0;bottom:0;width:246px;transition:.25s;box-shadow:20px 0 40px #0002}.sidebar.open{left:0}.main{padding:17px 14px 28px}.topbar h1{font-size:20px}.hamb{display:block}.top-actions .date-chip{display:none}.profile span{display:none}.layout{grid-template-columns:1fr}.cart{position:static}
+  .app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:20;left:-260px;top:0;bottom:0;width:246px;transition:.25s;box-shadow:20px 0 40px #0002}.sidebar.open{left:0}.main{padding:calc(17px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}.topbar h1{font-size:20px}.hamb{display:flex}.top-actions .date-chip{display:none}.profile span{display:none}.layout{grid-template-columns:1fr}.cart{position:static}
   .login-container{grid-template-columns:1fr;min-height:auto}
   .login-left{min-height:auto;padding:24px 20px}
   .promo h1{font-size:24px}
@@ -574,10 +578,19 @@ function flush(){
         const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify(op)})).json();
         if(j.status==='ok'){const n=OUT.indexOf(op);if(n>-1)OUT.splice(n,1);simpanAntrean();_lastSyncError='';continue}
         if(j.status==='maintenance'){ _lastSyncError='Pemeliharaan'; gagalSimpan('Sedang pemeliharaan'); toast(j.message||'Aplikasi sedang pemeliharaan, coba lagi nanti'); laporStatusPerangkat(); return; }
+        if(j.status==='denied'){
+          // Ditolak PERMANEN oleh server (bukan gagal sementara) -- kalau dibiarkan di
+          // antrean ia macet selamanya DAN memblokir pull() mengambil data terbaru
+          // (pull() berhenti total selama antrean masih berisi apa pun). Jadi buang dari
+          // antrean supaya sinkronisasi perangkat ini bisa lanjut, dan beri tahu dengan
+          // jelas supaya pengguna tahu perubahan ini TIDAK tersimpan & tidak dicoba ulang.
+          const n=OUT.indexOf(op); if(n>-1) OUT.splice(n,1); simpanAntrean();
+          toast('Perubahan dibatalkan: '+(j.message||'ditolak server')+' (tidak disimpan)');
+          _lastSyncError=''; continue;
+        }
         _lastSyncError=j.message||'Ditolak server';
         gagalSimpan(j.message||'Ditolak server'); toast('Belum tersimpan: '+(j.message||'kesalahan server'));
-        if(j.status!=='denied'){ laporStatusPerangkat(); return; }
-        i++;
+        laporStatusPerangkat(); return;
       }catch(e){_lastSyncError='Offline, data aman di perangkat';gagalSimpan('Offline, data aman di perangkat');laporStatusPerangkat();return}
     }
     if(!OUT.length) tersimpan();
@@ -603,7 +616,6 @@ async function pull(silent){
       USERS=r.Users.map(normUser); saveUsers(); localStorage.setItem('usersSynced','1');
     }
     if(!silent) toast('Data diambil dari server');
-    if(window.CURRENT) prefetchModalSemua();
     if(cur && window.CURRENT) go(cur);
   }catch(e){ if(!silent) toast('Gagal mengambil data'); }
 }
@@ -770,7 +782,7 @@ function renderKasir(hanyaDaftar){
   const chips=getCats().map(c=>'<button class="chip '+(c===cat?'active':'')+'" onclick="setCat(\''+E(c)+'\')">'+E(c)+'</button>').join('');
   const prods=list.map(p=>'<article class="product" onclick="addCart(\''+p.id+'\')"><div class="product-art">'+(p.stok<=p.min?'<small>LOW</small>':'')+emoji(p)+'</div><div class="product-info"><h3>'+E(p.nama)+'</h3><p>'+E(p.kode||'-')+' · '+E(p.kategori||'')+'</p><div class="product-bottom"><div><div class="price">'+E(kodeHarga(p))+'</div><div class="stock">Stok: '+p.stok+'</div></div><button class="add" type="button">+</button></div></div></article>').join('')||'<div class="empty">Belum ada produk. Tambahkan di menu Data Produk.</div>';
   const sub=sum(C,i=>i.qty*i.harga),disc=Math.min(sub,+K.diskon||0),tot=Math.max(sub-disc,0);
-  const cartHtml=C.length?C.map((i,n)=>'<div class="cart-item"><div class="cart-thumb">'+emoji(i)+'</div><div><div class="item-name">'+E(i.nama)+'</div><div class="item-price">Kode: '+E(i.kode_harga)+'</div><input type="text" inputmode="numeric" placeholder="Harga jual" value="'+ribuan(i.harga)+'" oninput="liveRibuan(this)" onchange="C['+n+'].harga=angka(this.value);renderKasir()" style="width:110px;padding:6px;margin:4px 0;border:1px solid var(--line);border-radius:6px">'+(i.harga>0&&i.modal>0&&i.harga<i.modal?'<div style="color:#d64545;font-size:11px;font-weight:600">⚠ Di bawah harga beli</div>':'')+'<div class="qty"><button onclick="chgQty('+n+',-1)">−</button><span>'+i.qty+'</span><button onclick="chgQty('+n+',1)">+</button></div></div><div class="line-total">'+R(i.qty*i.harga)+'</div></div>').join(''):'<div class="empty">🛒<br>Keranjang masih kosong<br><small>Pilih produk untuk memulai transaksi</small></div>';
+  const cartHtml=C.length?C.map((i,n)=>'<div class="cart-item"><div class="cart-thumb">'+emoji(i)+'</div><div><div class="item-name">'+E(i.nama)+'</div><div class="item-price">Kode: '+E(i.kode_harga)+'</div><input type="text" inputmode="numeric" placeholder="Harga jual" value="'+ribuan(i.harga)+'" oninput="liveRibuan(this)" onchange="C['+n+'].harga=angka(this.value);renderKasir();cekHargaItem('+n+')" style="width:110px;padding:6px;margin:4px 0;border:1px solid var(--line);border-radius:6px">'+(i.harga>0&&(bos()?(i.modal>0&&i.harga<i.modal):i._murah)?'<div style="color:#d64545;font-size:11px;font-weight:600">⚠ Di bawah harga beli</div>':'')+'<div class="qty"><button onclick="chgQty('+n+',-1)">−</button><span>'+i.qty+'</span><button onclick="chgQty('+n+',1)">+</button></div></div><div class="line-total">'+R(i.qty*i.harga)+'</div></div>').join(''):'<div class="empty">🛒<br>Keranjang masih kosong<br><small>Pilih produk untuk memulai transaksi</small></div>';
   const h=
   '<div class="layout"><section><div class="section-head"><h2>Pilih Produk</h2><span>'+list.length+' produk</span></div><div class="toolbar"><div class="search"><input placeholder="Cari nama atau kode..." value="'+E(Q)+'" oninput="Q=this.value;renderKasir(true)"></div></div><div class="chips">'+chips+'</div><div class="products">'+prods+'</div></section>'+
   '<aside class="cart"><div class="cart-head"><div><h2>Keranjang</h2><small>'+C.reduce((s,i)=>s+i.qty,0)+' item</small></div><button class="clear" onclick="clearCart()">Hapus semua</button></div>'+
@@ -787,46 +799,23 @@ function renderKasir(hanyaDaftar){
   ['.products','.section-head'].forEach(x=>$(x).replaceWith(t.querySelector(x)));
 }
 function setCat(c){cat=c;renderKasir()}
-function addCart(id){const p=DB.Produk.find(x=>x.id===id);if(!p||p.stok<1)return toast('Stok habis');const ex=C.find(x=>x.id===id);if(ex){if(ex.qty>=p.stok)return toast('Melebihi stok');ex.qty++}else{const cache=modalCacheGet();C.push({id,nama:p.nama,qty:1,harga:0,kode_harga:kodeHarga(p),modal:(+p.harga_beli||+cache[id]||0),kategori:p.kategori});ambilModalInstan(id)}renderKasir();toast(p.nama+' ditambahkan')}
-// Cache harga_beli (modal) tersimpan per SESI LOGIN saja (sessionStorage, bukan
-// localStorage) — umurnya disamakan dengan token login: hilang begitu aplikasi
-// ditutup/logout, sama seperti aturan "offline tetap bisa dipakai selama sesi belum
-// ditutup" yang sudah berlaku untuk login. Ini supaya peringatan "di bawah harga beli"
-// tetap muncul instan untuk kasir/gudang walau sedang offline, TANPA memperpanjang
-// masa simpan data harga beli di perangkat melebihi satu sesi kerja.
-function modalCacheGet(){ try{ return JSON.parse(sessionStorage.getItem('modalCache')||'{}'); }catch(e){ return {}; } }
-function modalCacheSet(obj){ try{ sessionStorage.setItem('modalCache', JSON.stringify(obj)); }catch(e){} }
-async function ambilModalInstan(id){
-  // Pemilik/dev sudah punya harga_beli langsung di klien (tidak perlu ini). Untuk
-  // kasir/gudang, harga_beli sengaja disembunyikan server, jadi diambil SEKALI saat
-  // barang masuk keranjang (bukan tiap kali harga diketik) dan disimpan di memori saja
-  // (tidak pernah dirender ke layar) — supaya pengecekan "di bawah harga beli"
-  // berikutnya 100% instan tanpa menunggu jaringan lagi.
-  if(bos())return;
-  // Cache lokal dulu (kalau ada, dari sinkronisasi sebelumnya) — jalan instan & tetap
-  // berfungsi walau sedang offline sekarang.
-  const cache=modalCacheGet();
-  if(cache[id]>0){ const i0=C.find(x=>x.id===id); if(i0&&!i0.modal){ i0.modal=+cache[id]; renderKasir(); } }
-  if(!S.url) return;
+function addCart(id){const p=DB.Produk.find(x=>x.id===id);if(!p||p.stok<1)return toast('Stok habis');const ex=C.find(x=>x.id===id);if(ex){if(ex.qty>=p.stok)return toast('Melebihi stok');ex.qty++}else{C.push({id,nama:p.nama,qty:1,harga:0,kode_harga:kodeHarga(p),modal:+p.harga_beli||0,_murah:false,kategori:p.kategori})}renderKasir();toast(p.nama+' ditambahkan')}
+// CATATAN KEAMANAN: harga_beli (modal) asli HANYA pernah ada di klien untuk pemilik/dev
+// (sudah terbawa langsung di DB.Produk mereka). Untuk kasir/gudang, server tidak pernah
+// mengirim angkanya sama sekali (lihat aksi 'ambilModal' & 'cekModal' di Code.gs) --
+// walau tidak dirender ke layar, angka di respons jaringan tetap bisa dibaca lewat
+// DevTools dan dipakai menebak Kode Harga produk lain. Jadi kasir/gudang memakai flag
+// boolean `_murah` (dicek ke server per-item lewat cekModal, server hanya membalas
+// nama barang yg rugi -- tidak pernah angkanya) untuk menampilkan peringatan yang sama.
+async function cekHargaItem(n){
+  const it=C[n];
+  if(!it||bos()||!(it.harga>0)||!S.url) return;
   try{
-    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'ambilModal',ids:[id]})})).json();
-    const m=+((j.modal||{})[id])||0;
-    const i=C.find(x=>x.id===id);
-    if(m>0){ cache[id]=m; modalCacheSet(cache); if(i){ i.modal=m; renderKasir(); } }
-  }catch(e){ /* offline: tetap pakai cache lokal di atas kalau ada; kalau belum pernah ter-cache, peringatan baru aktif setelah online lagi */ }
-}
-async function prefetchModalSemua(){
-  // Dipanggil sekali setiap berhasil sinkron data (pull()) selagi online, supaya
-  // cache harga_beli (modal) untuk SEMUA produk sudah siap sebelum internet putus —
-  // bukan hanya produk yang kebetulan sempat masuk keranjang sebelumnya.
-  if(bos()||!S.url||!DB.Produk||!DB.Produk.length) return;
-  try{
-    const ids=DB.Produk.map(p=>p.id);
-    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'ambilModal',ids})})).json();
-    const m=j.modal||{}, cache=modalCacheGet();
-    Object.keys(m).forEach(id=>{ if(+m[id]>0) cache[id]=+m[id]; });
-    modalCacheSet(cache);
-  }catch(e){ /* biarkan, cache lama (kalau ada) tetap dipakai */ }
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'cekModal',items:[{id:it.id,harga:it.harga}]})})).json();
+    const i=C[n]; if(!i||i.id!==it.id) return; // keranjang bisa berubah selagi menunggu jaringan
+    i._murah=(j.murah||[]).some(m=>m.id===it.id);
+    renderKasir();
+  }catch(e){ /* offline: biarkan, pengecekan massal saat checkout() tetap jadi jaring pengaman */ }
 }
 function chgQty(n,d){const i=C[n];if(!i)return;const p=DB.Produk.find(x=>x.id===i.id);const next=i.qty+d;if(next<=0)C.splice(n,1);else if(next>p.stok)return toast('Melebihi stok');else i.qty=next;renderKasir()}
 function clearCart(){C=[];K.diskon=0;renderKasir()}
@@ -837,25 +826,31 @@ async function checkout(){
   if(C.some(i=>!(i.harga>0))) return alert('Isi harga jual semua barang');
   const sub=sum(C,i=>i.qty*i.harga),disc=Math.min(sub,Math.max(0,+K.diskon||0)),tot=sub-disc;
   if(K.bayar&&+K.bayar<tot) return alert('Uang diterima kurang '+R(tot-K.bayar));
-  // Pengecekan utama: instan, lokal (modal sudah di-cache sejak barang ditambahkan
-  // ke keranjang lewat ambilModalInstan, jadi tidak perlu menunggu jaringan di sini).
-  let murah=C.filter(i=>i.harga>0&&i.modal>0&&i.harga<i.modal);
-  if(!bos()&&!murah.length&&S.url){
-    // Jaring pengaman tambahan (bukan jalur utama, tidak memperlambat kasus normal):
-    // kalau modal belum sempat ter-cache (misalnya barang ditambahkan saat offline),
-    // cek sekali lagi ke server sebelum transaksi benar-benar diproses.
+  // Harga EFEKTIF per barang setelah diskon nota dialokasikan proporsional ke tiap baris --
+  // diskon nota dulu TIDAK ikut diperhitungkan di sini (hanya harga sebelum diskon yang
+  // dicek), jadi transaksi yang rugi gara-gara diskon besar bisa lolos tanpa peringatan.
+  const rasioDiskon=sub>0?disc/sub:0;
+  const efektif=i=>i.harga*(1-rasioDiskon);
+  let murah=[];
+  if(bos()){
+    // Pemilik/dev sudah punya harga_beli asli langsung di klien, jadi instan & lokal.
+    murah=C.filter(i=>i.harga>0&&i.modal>0&&efektif(i)<i.modal);
+  }else if(S.url){
+    // Kasir/gudang TIDAK pernah menyimpan angka harga_beli asli (lihat cekHargaItem),
+    // jadi pengecekan akhir & mengikat selalu ditanyakan ke server di sini, dengan
+    // harga yang sudah dikurangi diskon -- bukan cuma dipakai kalau flag instan kosong.
     try{
-      const items=C.filter(i=>i.harga>0).map(i=>({id:i.id,harga:i.harga}));
+      const items=C.filter(i=>i.harga>0).map(i=>({id:i.id,harga:efektif(i)}));
       if(items.length){
         const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'cekModal',items})})).json();
         const idMurah=new Set((j.murah||[]).map(m=>m.id));
         murah=C.filter(i=>idMurah.has(i.id));
       }
-    }catch(e){ /* offline: lewati pengecekan, jangan blokir transaksi */ }
+    }catch(e){ murah=C.filter(i=>i.harga>0&&i._murah); /* offline: pakai flag instan (sebelum diskon) sbg jaring pengaman minimal, jangan blokir transaksi */ }
   }
   if(murah.length){
     const daftar=murah.map(i=>i.nama).join(', ');
-    if(!await tanya('Harga '+daftar+' lebih murah dari harga beli.\nMohon konsultasikan ke pemilik.\n\nLanjutkan transaksi?')) return;
+    if(!await tanya('Harga '+daftar+' (setelah diskon) lebih murah dari harga beli.\nMohon konsultasikan ke pemilik.\n\nLanjutkan transaksi?')) return;
   }
   const t={id:uid(),no:'INV-'+today().replace(/-/g,'')+'-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'-'+uid().slice(-3).toUpperCase(),tgl:today(),pelanggan:canonNama('Pelanggan',K.pelanggan)||'Umum',items:C.map(({kode_harga,...i})=>i),diskon:disc,total:tot,metode:K.metode,bayar:+K.bayar||tot};
   C.forEach(i=>{const p=DB.Produk.find(x=>x.id===i.id);if(p)p.stok-=i.qty});
@@ -1107,18 +1102,18 @@ window.addEventListener('beforeunload', function(e){
     e.returnValue = '';
   }
 });
-// Jika pengguna tetap menutup jendela/tab lewat dialog di atas (tanpa klik "Keluar"
-// di aplikasi), tombol pada dialog itu bawaan browser dan tidak bisa menjalankan
-// kode kita secara normal. Supaya kunci "satu akun satu perangkat" di server tetap
-// terlepas, kirim sinyal logout lewat sendBeacon saat halaman benar-benar tertutup —
-// ini satu-satunya cara request tetap terkirim walau halaman sedang unload.
-window.addEventListener('pagehide', function(){
-  if(window.CURRENT && S.url && tok()){
-    try{
-      navigator.sendBeacon(S.url, new Blob([JSON.stringify({action:'logout',token:tok()})],{type:'text/plain;charset=UTF-8'}));
-    }catch(e){}
-  }
-});
+// CATATAN: sebelumnya di sini ada pengiriman sinyal logout otomatis lewat sendBeacon
+// saat event 'pagehide'. Itu DIHAPUS karena 'pagehide' tidak hanya terpicu saat tab/
+// jendela benar-benar ditutup -- ia juga terpicu setiap kali halaman di-reload/dimuat
+// ulang (F5, pull-to-refresh, dsb). Akibatnya pengguna yang sekadar refresh halaman
+// langsung dianggap logout oleh server (kunci sesi perangkatnya dihapus), padahal
+// sessionStorage (token & data login) tetap ada dan harusnya lanjut tersambung.
+// Sekarang kunci "satu akun satu perangkat" dilepas lewat dua jalur yang aman:
+// 1) tombol "Keluar" di aplikasi (lihat logout() di bawah) untuk keluar yang disengaja.
+// 2) kadaluarsa otomatis di server (lihat BATAS_AKTIF di Code.gs): kalau perangkat lain
+//    mencoba login dan sesi lama sudah tidak aktif >10 menit, login baru itu diizinkan.
+// Jadi perangkat yang lupa diklik "Keluar" tetap terlepas sendiri dalam waktu singkat,
+// tanpa mengorbankan pengguna yang hanya me-refresh halaman.
 function logout(){
   // Tahap 1: konfirmasi, ditampilkan langsung dengan animasi keren yang sama
   // (bukan dialog bawaan browser yang polos) — bukan saat klik tombol Keluar-nya saja.
@@ -1786,6 +1781,16 @@ async function toggleMaintenance(aktif){
     else alert(j.message||'Gagal mengubah mode pemeliharaan');
   }catch(e){ alert('Tidak bisa menghubungi server'); }
 }
+async function pulihkanSnapshotSheet(nama){
+  // Pemulihan darurat: kembalikan 1 sheet ke versi snapshot terakhir (dibuat otomatis
+  // sebelum setiap penulisan). Dipakai kalau sheet ternyata rusak/kosong tanpa sebab.
+  if(!await tanya('Pulihkan sheet "'+nama+'" ke versi snapshot terakhir?\nPerubahan APA PUN yang terjadi SESUDAH snapshot itu akan HILANG.\n\nLanjutkan?')) return;
+  try{
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'pulihkanSnapshot',sheet:nama})})).json();
+    if(j.status==='ok'){ toast('Sheet "'+nama+'" dipulihkan dari snapshot'); KESEHATAN_ST='idle'; kesehatanRender(); pull(); }
+    else alert(j.message||'Gagal memulihkan');
+  }catch(e){ alert('Tidak bisa menghubungi server'); }
+}
 P.kesehatan=()=>{
   if(!window.CURRENT||window.CURRENT.role!=='dev') return '<div class="card">Halaman ini tidak tersedia.</div>';
   if(KESEHATAN_ST==='idle'){KESEHATAN_ST='loading';loadKesehatan()}
@@ -1798,10 +1803,10 @@ P.kesehatan=()=>{
   const maintCard=h.properti.maintenance?
     '<div class="card" style="border-color:#f0d58c;background:#fffaf0"><h3>⚠ Mode Pemeliharaan AKTIF</h3><p style="font-size:12px;color:var(--muted)">Pengguna selain pemilik/dev tidak bisa menyimpan data saat ini.</p><button class="btn" onclick="toggleMaintenance(false)">Matikan Mode Pemeliharaan</button></div>':
     '<div class="card"><h3>Mode Pemeliharaan</h3><p style="font-size:12px;color:var(--muted)">Nonaktif — semua pengguna bisa menyimpan data seperti biasa. Aktifkan sesaat sebelum melakukan perubahan/migrasi besar.</p><button class="btn o" onclick="toggleMaintenance(true)">Aktifkan Mode Pemeliharaan</button></div>';
-  const sheetRows=h.sheets.map(s=>'<tr><td>'+E(s.nama)+'<td>'+(s.ada?'<span style="color:#2a7a2a">✓ Ada</span>':'<span style="color:#b33">✕ Tidak ada</span>')+'<td>'+(s.ada?s.baris:'-')+'<td>'+(s.masalah?'<span style="color:#b33">'+E(s.masalah)+'</span>':'<span style="color:var(--muted)">-</span>')+'</tr>').join('');
+  const sheetRows=h.sheets.map(s=>'<tr><td>'+E(s.nama)+'<td>'+(s.ada?'<span style="color:#2a7a2a">✓ Ada</span>':'<span style="color:#b33">✕ Tidak ada</span>')+'<td>'+(s.ada?s.baris:'-')+'<td>'+(s.masalah?'<span style="color:#b33">'+E(s.masalah)+'</span>':'<span style="color:var(--muted)">-</span>')+'<td>'+(s.adaSnapshot?'<button class="btn x" style="font-size:11px;padding:5px 8px" onclick="pulihkanSnapshotSheet(\''+E(s.nama)+'\')">↺ Pulihkan Snapshot</button>':'<span style="color:var(--muted);font-size:11px">Belum ada snapshot</span>')+'</tr>').join('');
   const cek=(ok,label)=>'<span style="margin-right:16px">'+(ok?'<span style="color:#2a7a2a">✓</span>':'<span style="color:#b33">✕</span>')+' '+label+'</span>';
   const propCard='<div class="card"><h3>Properti Sistem</h3><p>'+cek(h.properti.secret,'Kunci enkripsi (SECRET)')+cek(h.properti.kode,'Kode Harga diatur')+cek(h.properti.devAkun,'Akun developer dikonfigurasi')+'</p></div>';
-  return head+maintCard+propCard+'<div class="card"><h3>Struktur Data (Sheet)</h3><div class="table-wrap"><table><tr><th>Sheet<th>Status<th>Jumlah Baris<th>Masalah</tr>'+sheetRows+'</table></div><p style="font-size:11px;color:var(--muted);margin-top:8px">Diperiksa: '+E(fmtWaktu(new Date(String(h.waktu||'').replace(' ','T')).getTime()))+'</p></div>';
+  return head+maintCard+propCard+'<div class="card"><h3>Struktur Data (Sheet)</h3><p style="font-size:12px;color:var(--muted)">Snapshot dibuat otomatis sebelum setiap penulisan (1 versi terakhir per sheet) -- bisa dipulihkan manual di sini kalau sheet ternyata rusak/kosong.</p><div class="table-wrap"><table><tr><th>Sheet<th>Status<th>Jumlah Baris<th>Masalah<th>Pemulihan</tr>'+sheetRows+'</table></div><p style="font-size:11px;color:var(--muted);margin-top:8px">Diperiksa: '+E(fmtWaktu(new Date(String(h.waktu||'').replace(' ','T')).getTime()))+'</p></div>';
 };
 
 // ===== Lapor status perangkat & error aplikasi ke server (buat Monitor Sinkronisasi & Log Error dev) =====
