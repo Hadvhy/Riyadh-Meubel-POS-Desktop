@@ -110,9 +110,17 @@ details.sjd>summary::before{content:'▸ ';color:var(--muted)}details.sjd[open]>
 .checkout:hover{background:#29434d}
 .checkout:disabled{opacity:.45;cursor:not-allowed}
 .btn{background:var(--navy);color:#fff;border-radius:9px;padding:10px 16px;font-weight:600}
+.btn:hover{background:#9c0e19}
 .btn.o{background:none;color:var(--navy);border:1px solid var(--navy)}
+.btn.o:hover{background:var(--navy);color:#fff}
 .btn.x{background:none;color:var(--red);border:1px solid var(--red);padding:4px 10px}
+.btn.x:hover{background:var(--red);color:#fff}
 .table-wrap{overflow-x:auto}
+.pb-detail{display:none;background:#faf7f1}
+.pb-detail.show{display:table-row}
+.detail-mini{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0}
+.detail-mini th,.detail-mini td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
+.detail-mini th{color:var(--muted);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{color:var(--muted);font-weight:500;font-size:12px}
@@ -120,8 +128,18 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 .row>*{flex:1;min-width:140px}
 .toast{position:fixed;bottom:24px;left:50%;background:#20343d;color:#fff;padding:12px 20px;border-radius:12px;box-shadow:0 16px 38px -12px #00000060;z-index:150;font-weight:600;font-size:13px;opacity:0;visibility:hidden;transform:translate(-50%,14px) scale(.97);transition:opacity .22s ease,transform .22s cubic-bezier(.22,.9,.3,1.2),visibility 0s linear .22s}
 .toast.show{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);transition:opacity .22s ease,transform .22s cubic-bezier(.22,.9,.3,1.2)}
-button{transition:transform .12s ease,filter .15s ease,box-shadow .15s ease}
+button{transition:transform .12s ease,filter .15s ease,box-shadow .15s ease,background .15s ease,border-color .15s ease,color .15s ease}
 button:active{transform:scale(.96)}
+dialog.rm-dialog{border:0;border-radius:16px;padding:24px;width:min(360px,88vw);background:var(--paper);color:var(--ink);box-shadow:var(--shadow);text-align:center;animation:modalPop .4s cubic-bezier(.2,.9,.28,1.28)}
+dialog.rm-dialog::backdrop{background:#101b20b0;opacity:0;animation:backdropIn .28s ease forwards}
+dialog.rm-dialog.closing{animation:modalOut .16s ease forwards}
+dialog.rm-dialog.closing::backdrop{animation:backdropOut .16s ease forwards}
+@keyframes modalOut{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(10px) scale(.94)}}
+@keyframes backdropOut{from{opacity:1}to{opacity:0}}
+dialog.rm-dialog h3{margin:0 0 6px;font-size:17px;color:var(--ink);text-align:left}
+dialog.rm-dialog p{margin:0 0 16px;color:var(--ink);white-space:pre-line;font-size:14px;line-height:1.5;text-align:left}
+dialog.rm-dialog input{box-sizing:border-box;width:100%;padding:10px 12px;margin-bottom:16px;border:1px solid var(--line);border-radius:9px;font-size:14px;transition:border-color .15s ease,box-shadow .15s ease}
+dialog.rm-dialog input:focus{outline:none;border-color:var(--wood);box-shadow:0 0 0 3px #986b4622}
 .modal{display:none;position:fixed;inset:0;background:#101b20b0;z-index:100;place-items:center;padding:18px;backdrop-filter:blur(0px);opacity:0}
 .modal.show{display:grid;animation:backdropIn .28s ease forwards}
 @keyframes backdropIn{from{opacity:0;backdrop-filter:blur(0)}to{opacity:1;backdrop-filter:blur(3px)}}
@@ -329,19 +347,36 @@ button:active{transform:scale(.96)}
   </div>
 </div></div>
 
+<div class="modal" id="modalWelcome"><div class="modal-card farewell-card">
+  <div class="farewell-logo" id="welcomeLogo"></div>
+  <div class="eyebrow">☪ ASSALAMU'ALAIKUM</div>
+  <h2 id="welcomeMsg">Assalamu'alaikum Wr. Wb.</h2>
+  <p class="farewell-sub" id="welcomeSub">Semoga hari Anda penuh berkah.</p>
+  <div class="farewell-dots"><span></span><span></span><span></span></div>
+</div></div>
+
 <script>
 // ===== Dialog aplikasi (pengganti alert/confirm/prompt bawaan browser) =====
 let antreDlg=Promise.resolve();
 function dialog(pesan,jenis,awal){
   const buka=()=>new Promise(res=>{
     const d=document.createElement('dialog');
-    d.style.cssText='border:0;border-radius:14px;padding:22px;width:min(360px,88vw);box-shadow:0 20px 60px rgba(0,0,0,.35);font:14px/1.5 system-ui,sans-serif;background:#fff;color:#1f2937';
-    d.innerHTML='<form method="dialog"><h3 style="margin:0 0 8px"></h3><p style="margin:0 0 14px;white-space:pre-line"></p><input style="box-sizing:border-box;width:100%;padding:9px;margin-bottom:14px;border:1px solid #d1d5db;border-radius:8px"><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn o">Batal</button><button class="btn" value="ok">OK</button></div></form>';
+    d.className='rm-dialog';
+    d.innerHTML='<form method="dialog"><h3></h3><p></p><input><div class="modal-actions"><button type="button" class="secondary">Batal</button><button type="submit" class="primary" value="ok">OK</button></div></form>';
     d.querySelector('h3').textContent=(typeof S!=='undefined'&&S.nama)||'Riyadh Meubel';
     d.querySelector('p').textContent=pesan;
-    const inp=d.querySelector('input'), batal=d.querySelector('.o');
+    const inp=d.querySelector('input'), batal=d.querySelector('.secondary'), form=d.querySelector('form');
     if(jenis==='isi') inp.value=awal==null?'':awal; else inp.remove();
-    if(jenis==='info') batal.remove(); else batal.onclick=()=>d.close();
+    if(jenis==='info') batal.remove();
+    let selesai=false;
+    const tutup=val=>{
+      if(selesai) return; selesai=true;
+      d.classList.add('closing');
+      setTimeout(()=>{ try{d.close(val)}catch(e){} },170);
+    };
+    if(d.contains(batal)) batal.onclick=()=>tutup('');
+    form.addEventListener('submit',e=>{ e.preventDefault(); tutup('ok'); });
+    d.addEventListener('cancel',e=>{ e.preventDefault(); tutup(''); });
     d.onclose=()=>{const ok=d.returnValue==='ok';d.remove();res(jenis==='isi'?(ok?inp.value:null):ok)};
     document.body.appendChild(d); d.showModal();
   });
@@ -935,23 +970,50 @@ function uploadLogo(input){const f=input.files[0];if(!f)return;const r=new FileR
 function simpanSet(){S.nama=document.getElementById('sn').value.trim()||'Riyadh Meubel';S.alamat=document.getElementById('sa').value.trim();S.telp=document.getElementById('st').value.trim();S.slogan=document.getElementById('ss').value.trim();S.url=CFG.SCRIPT_URL||S.url||'';saveS();toast('Pengaturan tersimpan');if(S.url)syncSettings()}
 
 P.users=()=>{
-  return '<div class="card"><h3>Tambah Pengguna</h3><div class="row"><input id="uu" placeholder="Username"><input id="up" type="password" placeholder="Password" style="flex:1"><button type="button" class="btn o" style="flex:none" onclick="this.previousElementSibling.type=this.previousElementSibling.type===\'password\'?\'text\':\'password\'">👁 Tampilkan</button><input id="un" placeholder="Nama"><select id="ur"><option value="kasir">Kasir</option><option value="gudang">Gudang</option><option value="pemilik">Pemilik</option></select></div><button class="btn" onclick="addUser()">Tambah Pengguna</button></div>'+
+  const jmlPemilik=USERS.filter(x=>x.role==='pemilik').length;
+  return '<div class="card"><h3>Tambah / Ubah Pengguna</h3><div class="row"><input id="uu" placeholder="Username"><input id="up" type="password" placeholder="Password (kosongkan jika tidak diganti)" style="flex:1"><button type="button" class="btn o" style="flex:none" onclick="this.previousElementSibling.type=this.previousElementSibling.type===\'password\'?\'text\':\'password\'">👁 Tampilkan</button><input id="un" placeholder="Nama"><select id="ur"><option value="kasir">Kasir</option><option value="gudang">Gudang</option><option value="pemilik">Pemilik</option></select></div><div class="row"><button class="btn" onclick="addUser()">Simpan Pengguna</button><button class="btn o" style="flex:none" onclick="batalEditUser()">Batal / Form Baru</button></div></div>'+
   '<div class="card"><h3>Daftar Pengguna</h3><div class="table-wrap"><table><tr><th>Username<th>Nama<th>Role<th></tr>'+
-  USERS.map(u=>'<tr><td>'+E(u.username)+'<td>'+E(u.nama)+'<td>'+u.role+'<td>'+(u.username!=='pemilik'?'<button class="btn x" onclick="delUser(\''+u.id+'\')">Hapus</button>':'')+'</tr>').join('')+
-  '</table></div><p style="font-size:12px;color:var(--muted)">Ganti password: isi form di atas dengan username yang sudah ada.</p></div>';
+  USERS.map(u=>{
+    const satuSatunyaPemilik=u.role==='pemilik'&&jmlPemilik<=1;
+    return '<tr><td>'+E(u.username)+'<td>'+E(u.nama)+'<td>'+u.role+'<td style="white-space:nowrap">'+
+      '<button class="btn o" style="padding:5px 10px;font-size:12px" onclick="editUser(\''+u.id+'\')">Ubah</button> '+
+      (satuSatunyaPemilik?'<span style="color:var(--muted);font-size:11px" title="Minimal harus ada satu akun pemilik">(tak bisa dihapus)</span>':'<button class="btn x" style="padding:5px 10px;font-size:12px" onclick="delUser(\''+u.id+'\')">Hapus</button>')+
+      '</tr>';
+  }).join('')+
+  '</table></div><p style="font-size:12px;color:var(--muted)">Klik <b>Ubah</b> untuk mengisi form di atas (username/nama/peran), lalu isi password baru hanya jika ingin menggantinya, dan klik Simpan. Akun pemilik satu-satunya tidak bisa dihapus demi keamanan (harus selalu ada minimal satu).</p></div>';
 };
+function editUser(id){
+  const u=USERS.find(x=>x.id===id); if(!u) return;
+  document.getElementById('uu').value=u.username;
+  document.getElementById('up').value='';
+  document.getElementById('un').value=u.nama;
+  document.getElementById('ur').value=u.role;
+  document.getElementById('uu').focus();
+}
+function batalEditUser(){
+  document.getElementById('uu').value='';document.getElementById('up').value='';document.getElementById('un').value='';
+  document.getElementById('ur').value='kasir';
+}
 async function addUser(){
   const u=document.getElementById('uu').value.trim();
   const p=document.getElementById('up').value;
   const n=document.getElementById('un').value.trim()||u;
   const r=document.getElementById('ur').value;
-  if(!u||!p)return alert('Username dan password wajib');
-  if(p.length<8)return alert('Password minimal 8 karakter');
+  if(!u)return alert('Username wajib diisi');
   const ada=USERS.find(x=>x.username.toLowerCase()===u.toLowerCase());
-  if(ada){if(!await tanya('Ganti password '+ada.username+'?'))return;ada.password=p}
-  else USERS.push({id:uid(),username:u,password:p,nama:n,role:r});
+  if(ada){
+    if(p&&p.length<8)return alert('Password minimal 8 karakter (atau kosongkan jika tidak diganti)');
+    if(!await tanya('Simpan perubahan untuk '+ada.username+'?'))return;
+    if(p)ada.password=p;
+    ada.nama=n; ada.role=r;
+  }else{
+    if(!p)return alert('Username dan password wajib untuk pengguna baru');
+    if(p.length<8)return alert('Password minimal 8 karakter');
+    USERS.push({id:uid(),username:u,password:p,nama:n,role:r});
+  }
   syncUsers();
-    go('users');
+  batalEditUser();
+  go('users');
 }
 async function delUser(id){
   if(await tanya('Hapus pengguna ini?')){
@@ -973,8 +1035,22 @@ function masukSebagai(user){
   document.getElementById('app').style.display='grid';
   buildNav(); updateBrand();
   go(getAllowedMenu()[0]?.id||'kasir');
-  toast('Selamat datang, '+user.nama);
+  tampilkanSelamatDatang(user);
   cekOnline();
+}
+function tampilkanSelamatDatang(user){
+  const nama=(user&&user.nama)||'';
+  const peran={pemilik:'Pemilik',kasir:'Kasir',gudang:'Gudang',dev:'Developer'}[user&&user.role]||(user&&user.role)||'';
+  document.getElementById('welcomeLogo').innerHTML=S.logo?('<img src="'+S.logo+'" alt="">'):'<span>☪</span>';
+  document.getElementById('welcomeMsg').textContent="Assalamu'alaikum Wr. Wb.";
+  document.getElementById('welcomeSub').textContent=(nama?('Selamat bekerja, '+nama+'! '):'')+'Semoga Allah memberkahi setiap langkah Anda sebagai '+peran+' di '+(S.nama||'Riyadh Meubel')+' hari ini.';
+  const m=document.getElementById('modalWelcome');
+  m.classList.add('show');
+  m.querySelectorAll('.farewell-logo,.farewell-card h2,.farewell-sub,.farewell-dots').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation=''});
+  const tutupWelcome=()=>{ m.classList.remove('show'); clearTimeout(window._welcomeTimer); m.onclick=null; };
+  clearTimeout(window._welcomeTimer);
+  window._welcomeTimer=setTimeout(tutupWelcome,1900);
+  m.onclick=e=>{ if(e.target===m) tutupWelcome(); };
 }
 async function doLogin(){
   if(window._loggingIn) return;
@@ -1516,9 +1592,35 @@ function perubahanFiltered(){
     return t>=cut && (!PF.sheet||x.sheet===PF.sheet) && (!PF.aksi||x.aksi===PF.aksi) && (!PF.user||x.nama===PF.user);
   });
 }
+const PB_FIELD_LABEL={nama:'Nama',harga_beli:'Harga Beli',harga_jual:'Harga Jual',stok:'Stok',min:'Stok Minimum',telp:'Telepon',alamat:'Alamat',kode:'Kode',role:'Peran',username:'Username',password:'Password',kategori:'Kategori',total:'Total',metode:'Metode Bayar',bayar:'Dibayar',diskon:'Diskon',tanggal:'Tanggal',no:'No.',supplier:'Supplier',pelanggan:'Pelanggan',items:'Item',d:'Perubahan Stok',satuan:'Satuan',email:'Email',jabatan:'Jabatan',catatan:'Catatan'};
+function pbLabel(k){ return PB_FIELD_LABEL[k]||k; }
+function pbNilai(v){
+  if(v===undefined||v===null||v==='') return '<span style="color:var(--muted)">-</span>';
+  if(typeof v==='number') return E(v.toLocaleString('id-ID'));
+  const s=String(v);
+  if(s.length>120) return E(s.slice(0,120))+'…';
+  return E(s);
+}
+function perubahanDetailHtml(x){
+  let d; try{d=JSON.parse(x.detail||'{}')}catch(e){return '<span style="color:var(--muted);font-size:12px">Rincian tidak bisa dibaca.</span>'}
+  const sebelum=d.sebelum||{}, sesudah=d.sesudah||{};
+  if(x.aksi==='hapus'){
+    const keys=Object.keys(sebelum);
+    if(!keys.length) return '<span style="color:var(--muted);font-size:12px">Tidak ada rincian tersimpan.</span>';
+    return '<div style="font-size:11px;color:var(--muted);margin-bottom:4px">Data yang dihapus:</div><table class="detail-mini"><tr><th>Field</th><th>Nilai</th></tr>'+keys.map(k=>'<tr><td>'+E(pbLabel(k))+'<td>'+pbNilai(sebelum[k])+'</tr>').join('')+'</table>';
+  }
+  if(x.aksi==='tambah'){
+    const keys=Object.keys(sesudah);
+    if(!keys.length) return '<span style="color:var(--muted);font-size:12px">Tidak ada rincian tersimpan.</span>';
+    return '<div style="font-size:11px;color:var(--muted);margin-bottom:4px">Data baru:</div><table class="detail-mini"><tr><th>Field</th><th>Nilai</th></tr>'+keys.map(k=>'<tr><td>'+E(pbLabel(k))+'<td>'+pbNilai(sesudah[k])+'</tr>').join('')+'</table>';
+  }
+  const keys=[...new Set([...Object.keys(sebelum),...Object.keys(sesudah)])];
+  if(!keys.length) return '<span style="color:var(--muted);font-size:12px">Tidak ada rincian tersimpan.</span>';
+  return '<div style="font-size:11px;color:var(--muted);margin-bottom:4px">Perubahan field:</div><table class="detail-mini"><tr><th>Field</th><th>Sebelum</th><th>Sesudah</th></tr>'+keys.map(k=>'<tr><td>'+E(pbLabel(k))+'<td>'+pbNilai(sebelum[k])+'<td style="color:var(--green);font-weight:600">'+pbNilai(sesudah[k])+'</tr>').join('')+'</table>';
+}
 function perubahanExport(){
   const rows=perubahanFiltered();
-  const cols=['waktu','nama','role','sheet','aksi','target_id','ringkasan'];
+  const cols=['waktu','nama','role','sheet','aksi','target_id','ringkasan','detail'];
   const esc=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
   const csv=cols.join(',')+'\n'+rows.map(r=>cols.map(c=>esc(r[c])).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='riwayat-perubahan-'+today()+'.csv';
@@ -1536,7 +1638,11 @@ P.logubah=()=>{
   const names=[...new Set(PERUBAHAN.map(x=>x.nama).filter(Boolean))].sort();
   const semua=perubahanFiltered(), list=semua.slice(0,300);
   const aksiBadge=a=>a==='tambah'?'<span style="color:#1a7f37;font-weight:700">+ Tambah</span>':a==='hapus'?'<span style="color:#c1121f;font-weight:700">✕ Hapus</span>':a==='ganti_total'?'<span style="color:var(--wood);font-weight:700">⟳ Ganti Total</span>':'<span style="color:#946f00;font-weight:700">✎ Ubah</span>';
-  const rows=list.map(x=>'<tr><td>'+E(fmtWaktu(new Date(String(x.waktu||'').replace(' ','T')).getTime()))+'<td><b>'+E(x.nama||'-')+'</b><br><span style="color:var(--muted);font-size:11px">'+E(x.role||'')+'</span><td>'+E(x.sheet)+'<td>'+aksiBadge(x.aksi)+'<td>'+E(x.ringkasan||'-')+'</tr>').join('')||'<tr><td colspan="5" style="color:var(--muted)">Tidak ada data.</td></tr>';
+  const rows=list.map((x,i)=>{
+    const idDet='pbDet'+i, ada=x.detail&&x.detail!=='{}';
+    return '<tr'+(ada?' style="cursor:pointer" onclick="document.getElementById(\''+idDet+'\').classList.toggle(\'show\')"':'')+'><td>'+E(fmtWaktu(new Date(String(x.waktu||'').replace(' ','T')).getTime()))+'<td><b>'+E(x.nama||'-')+'</b><br><span style="color:var(--muted);font-size:11px">'+E(x.role||'')+'</span><td>'+E(x.sheet)+'<td>'+aksiBadge(x.aksi)+'<td>'+E(x.ringkasan||'-')+(ada?' <span style="color:var(--navy);font-size:11px;font-weight:600">▾ lihat rincian</span>':'')+'</tr>'+
+      (ada?'<tr class="pb-detail" id="'+idDet+'"><td colspan="5">'+perubahanDetailHtml(x)+'</td></tr>':'');
+  }).join('')||'<tr><td colspan="5" style="color:var(--muted)">Tidak ada data.</td></tr>';
   const sel=(k,opts)=>'<select onchange="PF.'+k+'=this.value;perubahanRender()">'+opts.map(o=>'<option value="'+E(o[0])+'" '+(PF[k]===o[0]?'selected':'')+'>'+E(o[1])+'</option>').join('')+'</select>';
   const filters='<div class="card"><h3>Riwayat Perubahan Data</h3><div class="row">'+sel('sheet',[['','Semua data']].concat(sheets.map(s=>[s,s])))+sel('aksi',[['','Semua aksi'],['tambah','Tambah'],['ubah','Ubah'],['hapus','Hapus'],['ganti_total','Ganti Total']])+sel('user',[['','Semua pengguna']].concat(names.map(n=>[n,n])))+sel('hari',[['7','7 hari terakhir'],['30','30 hari terakhir'],['90','90 hari terakhir'],['all','Semua']])+'</div><div class="table-wrap"><table><tr><th>Waktu<th>Pengguna<th>Data<th>Aksi<th>Keterangan</tr>'+rows+'</table></div>'+(semua.length>300?'<p style="color:var(--muted);font-size:12px;margin-top:8px">Menampilkan 300 dari '+semua.length+' catatan. Gunakan Unduh CSV untuk data lengkap.</p>':'')+'</div>';
   return head+warn+filters;
