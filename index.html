@@ -175,6 +175,9 @@ button:active{transform:scale(.96)}
 .login-screen{position:fixed;inset:0;background:#f4f6f8;display:flex;align-items:center;justify-content:center;z-index:300;padding:20px}
 .login-container{width:min(960px,100%);background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.08);display:grid;grid-template-columns:1.1fr 1fr;min-height:560px}
 .login-left{background:linear-gradient(160deg,#e63946 0%,#c1121f 50%,#a4161a 100%);color:#fff;padding:40px 36px;position:relative;display:flex;flex-direction:column;justify-content:space-between}
+.login-watermark{align-self:center;flex-shrink:0;margin-top:14px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(213,173,114,.5);color:#f3e6cf;font-size:11.5px;letter-spacing:.3px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(3px);box-shadow:0 8px 20px -8px #00000040;opacity:0;animation:rowFade .5s ease .3s forwards}
+.login-watermark b{color:var(--gold);font-weight:700}
+@media (max-width:620px){.login-watermark{font-size:10.5px;padding:6px 14px}}
 .login-left::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.12),transparent 40%),radial-gradient(circle at 80% 70%,rgba(255,255,255,.08),transparent 35%);pointer-events:none}
 .brand-top{display:flex;align-items:center;gap:10px;z-index:1}
 .brand-top img{width:48px;height:48px;border-radius:12px;object-fit:cover;background:#fff}
@@ -230,11 +233,13 @@ button:active{transform:scale(.96)}
   <div class="login-container">
     <div class="login-left">
 
-      <div class="logo-big-wrap" style="display:flex;justify-content:center;align-items:center;height:100%;z-index:1;">
-        <img src="https://raw.githubusercontent.com/Hadvhy/Riyadh-Meubel-POS/main/logo%20riyadh.jpeg" 
-             alt="Logo Riyadh Meubel" 
+      <div class="logo-big-wrap" style="display:flex;justify-content:center;align-items:center;flex:1;min-height:0;z-index:1;">
+        <img src="https://raw.githubusercontent.com/Hadvhy/Riyadh-Meubel-POS/main/logo%20riyadh.jpeg"
+             alt="Logo Riyadh Meubel"
              style="width:260px;height:260px;border-radius:32px;object-fit:cover;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.4);">
       </div>
+
+      <div class="login-watermark">Powered by <b>Hadvhy Art</b></div>
 
     </div>
     <div class="login-right">
@@ -310,10 +315,18 @@ button:active{transform:scale(.96)}
 
 <div class="modal" id="modalLogout"><div class="modal-card farewell-card">
   <div class="farewell-logo" id="farewellLogo"></div>
-  <div class="eyebrow">SAMPAI JUMPA</div>
-  <h2 id="farewellMsg">Terima kasih!</h2>
-  <p class="farewell-sub" id="farewellSub">Sesi Anda telah diakhiri dengan aman.</p>
-  <div class="farewell-dots"><span></span><span></span><span></span></div>
+  <div id="logoutConfirmStep">
+    <div class="eyebrow">KONFIRMASI</div>
+    <h2>Yakin ingin keluar?</h2>
+    <p class="farewell-sub" id="logoutConfirmSub">Anda akan keluar dari sesi ini.</p>
+    <div class="modal-actions"><button class="secondary" onclick="batalKeluar()">Batal</button><button class="primary" onclick="prosesKeluar()">Ya, Keluar</button></div>
+  </div>
+  <div id="logoutFarewellStep" style="display:none">
+    <div class="eyebrow">SAMPAI JUMPA</div>
+    <h2 id="farewellMsg">Terima kasih!</h2>
+    <p class="farewell-sub" id="farewellSub">Sesi Anda telah diakhiri dengan aman.</p>
+    <div class="farewell-dots"><span></span><span></span><span></span></div>
+  </div>
 </div></div>
 
 <script>
@@ -418,6 +431,7 @@ const ALL_MENU=[
   {id:'kode',label:'Kode Harga',ico:'🔑',roles:['pemilik','dev']},
   {id:'users',label:'Manajemen Pengguna',ico:'👤',roles:['pemilik','dev']},
   {id:'stat',label:'Statistik Pengguna',ico:'📈',roles:['dev']},
+  {id:'logubah',label:'Riwayat Perubahan',ico:'📝',roles:['dev']},
   {id:'devtools',label:'Developer Tools',ico:'🛠',roles:['dev']}
 ];
 
@@ -641,8 +655,9 @@ function go(p){
   if(!allowed.includes(p)) p=allowed[0]||'kasir';
   cur=p;
   if(p!=='stat') LOGS_ST='idle';
+  if(p!=='logubah') PERUBAHAN_ST='idle';
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
-  const titles={riwayat:'Riwayat Penjualan',kode:'Kode Harga',dash:'Dashboard',kasir:'Kasir Penjualan',beli:'Pembelian Stok',stok:'Data Produk',pelanggan:'Data Pelanggan',supplier:'Data Supplier',kirim:'Pengiriman Barang',stat:'Statistik Pengguna',biaya:'Pengeluaran',lap:'Laporan',set:'Pengaturan',users:'Manajemen Pengguna',devtools:'Developer Tools'};
+  const titles={riwayat:'Riwayat Penjualan',kode:'Kode Harga',dash:'Dashboard',kasir:'Kasir Penjualan',beli:'Pembelian Stok',stok:'Data Produk',pelanggan:'Data Pelanggan',supplier:'Data Supplier',kirim:'Pengiriman Barang',stat:'Statistik Pengguna',biaya:'Pengeluaran',lap:'Laporan',set:'Pengaturan',users:'Manajemen Pengguna',devtools:'Developer Tools',logubah:'Riwayat Perubahan'};
   document.getElementById('pageTitle').textContent=titles[p]||'POS';
   document.getElementById('view').innerHTML=P[p]?P[p]():'';
   if(p==='kasir')renderKasir();
@@ -1009,27 +1024,41 @@ window.addEventListener('pagehide', function(){
     }catch(e){}
   }
 });
-function tampilkanSalamPerpisahan(nama){
+function logout(){
+  // Tahap 1: konfirmasi, ditampilkan langsung dengan animasi keren yang sama
+  // (bukan dialog bawaan browser yang polos) — bukan saat klik tombol Keluar-nya saja.
+  toggleSide(false);
+  const nama=(window.CURRENT&&window.CURRENT.nama)||'';
   document.getElementById('farewellLogo').innerHTML=S.logo?('<img src="'+S.logo+'" alt="">'):'<span>⌂</span>';
-  document.getElementById('farewellMsg').textContent=nama?('Sampai jumpa, '+nama+'!'):'Sampai jumpa!';
-  document.getElementById('farewellSub').textContent='Sesi Anda di '+(S.nama||'Riyadh Meubel')+' telah diakhiri dengan aman.';
+  document.getElementById('logoutConfirmSub').textContent=(nama?'Halo '+nama+', a':'A')+'nda akan keluar dari sesi '+(S.nama||'Riyadh Meubel')+'.';
+  document.getElementById('logoutConfirmStep').style.display='';
+  document.getElementById('logoutFarewellStep').style.display='none';
   const m=document.getElementById('modalLogout');
   m.classList.add('show');
   // Memicu ulang animasi tiap kali modal ini dibuka (elemen yang sama dipakai berkali-kali)
-  m.querySelectorAll('.farewell-logo,.farewell-card h2,.farewell-sub,.farewell-dots').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation=''});
+  m.querySelectorAll('.farewell-logo,.farewell-card h2,.farewell-sub').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation=''});
 }
-async function logout(){
-  toggleSide(false);
-  if(!await tanya('Yakin ingin keluar?')) return;
+function batalKeluar(){
+  document.getElementById('modalLogout').classList.remove('show');
+}
+async function prosesKeluar(){
+  // Tahap 2: dikonfirmasi -> ganti isi kartu yang sama ke tampilan "Sampai Jumpa"
+  // (modal tetap terbuka, hanya kontennya berganti dengan animasi baru) lalu proses
+  // logout berjalan di belakang layar selagi animasi ini terlihat.
   const nama=(window.CURRENT&&window.CURRENT.nama)||'';
   if(window.CURRENT && window.CURRENT.role!=='dev') logEventSync('logout',window.CURRENT);
-  tampilkanSalamPerpisahan(nama);
+  document.getElementById('farewellMsg').textContent=nama?('Sampai jumpa, '+nama+'!'):'Sampai jumpa!';
+  document.getElementById('farewellSub').textContent='Sesi Anda di '+(S.nama||'Riyadh Meubel')+' telah diakhiri dengan aman.';
+  document.getElementById('logoutConfirmStep').style.display='none';
+  document.getElementById('logoutFarewellStep').style.display='';
+  const m=document.getElementById('modalLogout');
+  m.querySelectorAll('.farewell-card h2,.farewell-sub,.farewell-dots').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation=''});
   window.CURRENT=null;
   sessionStorage.removeItem('currentUser');
   sessionStorage.removeItem('modalCache');
   if(S.url&&tok()) fetch(S.url,{method:'POST',body:JSON.stringify({action:'logout'})}).catch(()=>{});
   sessionStorage.removeItem('token');
-  await new Promise(res=>setTimeout(res,1500)); // beri waktu animasi salam perpisahan terlihat utuh
+  await new Promise(res=>setTimeout(res,1400)); // beri waktu animasi salam perpisahan terlihat utuh
   document.getElementById('modalLogout').classList.remove('show');
   document.getElementById('lihatPass').checked=false; document.getElementById('loginPass').type='password';
   document.getElementById('app').style.display='none';
@@ -1465,6 +1494,52 @@ P.stat=()=>{
   const sel=(k,opts)=>'<select onchange="LF.'+k+'=this.value;statRender()">'+opts.map(o=>'<option value="'+E(o[0])+'" '+(LF[k]===o[0]?'selected':'')+'>'+E(o[1])+'</option>').join('')+'</select>';
   const hist='<div class="card"><h3>Riwayat Login</h3><div class="row">'+sel('user',[['','Semua pengguna']].concat(names.map(n=>[n,n])))+sel('status',[['','Semua status'],['berhasil','Berhasil'],['gagal','Gagal'],['logout','Logout']])+sel('hari',[['7','7 hari terakhir'],['30','30 hari terakhir'],['90','90 hari terakhir'],['all','Semua']])+'</div><div class="table-wrap"><table><tr><th>Waktu<th>Pengguna<th>Status<th>IP<th>Lokasi (perkiraan)<th>Perangkat</tr>'+rows+'</table></div>'+(list.length>150?'<p style="color:var(--muted);font-size:12px;margin-top:8px">Menampilkan 150 dari '+list.length+' catatan. Gunakan Unduh CSV untuk data lengkap.</p>':'')+'</div>';
   return head+warn+stats+chart+users+hist;
+};
+
+// ===== Riwayat Perubahan (audit trail, khusus dev) =====
+let PERUBAHAN=[],PERUBAHAN_ST='idle',PF={sheet:'',aksi:'',user:'',hari:'30'};
+async function loadPerubahan(){
+  if(!S.url){PERUBAHAN_ST='nourl';perubahanRender();return}
+  try{
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'bacaLogPerubahan',limit:2000})})).json();
+    if(j.status==='denied'){PERUBAHAN_ST='denied';perubahanRender();return}
+    PERUBAHAN=Array.isArray(j.rows)?j.rows:[]; PERUBAHAN_ST='ok';
+  }catch(e){PERUBAHAN_ST='err'}
+  perubahanRender();
+}
+function perubahanRender(){ if(cur==='logubah'&&window.CURRENT) document.getElementById('view').innerHTML=P.logubah(); }
+function perubahanFiltered(){
+  const now=Date.now(), DAY=864e5;
+  const cut=PF.hari==='all'?0:now-(+PF.hari)*DAY;
+  return PERUBAHAN.filter(x=>{
+    const t=new Date(String(x.waktu||'').replace(' ','T')).getTime()||0;
+    return t>=cut && (!PF.sheet||x.sheet===PF.sheet) && (!PF.aksi||x.aksi===PF.aksi) && (!PF.user||x.nama===PF.user);
+  });
+}
+function perubahanExport(){
+  const rows=perubahanFiltered();
+  const cols=['waktu','nama','role','sheet','aksi','target_id','ringkasan'];
+  const esc=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const csv=cols.join(',')+'\n'+rows.map(r=>cols.map(c=>esc(r[c])).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='riwayat-perubahan-'+today()+'.csv';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+P.logubah=()=>{
+  if(!window.CURRENT||window.CURRENT.role!=='dev') return '<div class="card">Halaman ini tidak tersedia.</div>';
+  if(PERUBAHAN_ST==='idle'){PERUBAHAN_ST='loading';loadPerubahan()}
+  const head='<div class="row" style="align-items:center;margin-bottom:12px"><div style="flex:1;color:var(--muted);font-size:12px">Riwayat siapa menambah, mengubah, atau menghapus data di seluruh aplikasi.</div><button class="btn o" style="flex:none" onclick="PERUBAHAN_ST=\'idle\';perubahanRender()">↻ Muat ulang</button><button class="btn o" style="flex:none" onclick="perubahanExport()">Unduh CSV</button></div>';
+  if(PERUBAHAN_ST==='loading') return head+'<div class="card" style="color:var(--muted)">Memuat riwayat perubahan...</div>';
+  if(PERUBAHAN_ST==='nourl') return head+'<div class="card">URL server belum diatur.</div>';
+  if(PERUBAHAN_ST==='denied') return head+'<div class="card">Tidak diizinkan melihat riwayat ini.</div>';
+  const warn=PERUBAHAN_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari server.</div>':'';
+  const sheets=[...new Set(PERUBAHAN.map(x=>x.sheet))].sort();
+  const names=[...new Set(PERUBAHAN.map(x=>x.nama).filter(Boolean))].sort();
+  const semua=perubahanFiltered(), list=semua.slice(0,300);
+  const aksiBadge=a=>a==='tambah'?'<span style="color:#1a7f37;font-weight:700">+ Tambah</span>':a==='hapus'?'<span style="color:#c1121f;font-weight:700">✕ Hapus</span>':a==='ganti_total'?'<span style="color:var(--wood);font-weight:700">⟳ Ganti Total</span>':'<span style="color:#946f00;font-weight:700">✎ Ubah</span>';
+  const rows=list.map(x=>'<tr><td>'+E(fmtWaktu(new Date(String(x.waktu||'').replace(' ','T')).getTime()))+'<td><b>'+E(x.nama||'-')+'</b><br><span style="color:var(--muted);font-size:11px">'+E(x.role||'')+'</span><td>'+E(x.sheet)+'<td>'+aksiBadge(x.aksi)+'<td>'+E(x.ringkasan||'-')+'</tr>').join('')||'<tr><td colspan="5" style="color:var(--muted)">Tidak ada data.</td></tr>';
+  const sel=(k,opts)=>'<select onchange="PF.'+k+'=this.value;perubahanRender()">'+opts.map(o=>'<option value="'+E(o[0])+'" '+(PF[k]===o[0]?'selected':'')+'>'+E(o[1])+'</option>').join('')+'</select>';
+  const filters='<div class="card"><h3>Riwayat Perubahan Data</h3><div class="row">'+sel('sheet',[['','Semua data']].concat(sheets.map(s=>[s,s])))+sel('aksi',[['','Semua aksi'],['tambah','Tambah'],['ubah','Ubah'],['hapus','Hapus'],['ganti_total','Ganti Total']])+sel('user',[['','Semua pengguna']].concat(names.map(n=>[n,n])))+sel('hari',[['7','7 hari terakhir'],['30','30 hari terakhir'],['90','90 hari terakhir'],['all','Semua']])+'</div><div class="table-wrap"><table><tr><th>Waktu<th>Pengguna<th>Data<th>Aksi<th>Keterangan</tr>'+rows+'</table></div>'+(semua.length>300?'<p style="color:var(--muted);font-size:12px;margin-top:8px">Menampilkan 300 dari '+semua.length+' catatan. Gunakan Unduh CSV untuk data lengkap.</p>':'')+'</div>';
+  return head+warn+filters;
 };
 
 
