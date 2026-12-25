@@ -343,7 +343,6 @@ window.fetch=async(url,opt={})=>{
 window.CURRENT=tok()?JSON.parse(sessionStorage.getItem('currentUser')||'null'):null;
 
 let C=[],K={pelanggan:'',diskon:0,metode:'Tunai',bayar:0};
-let murahFlags={};
 let B=[],V={supplier:''};
 let Q='',cat='Semua',D1=today().slice(0,8)+'01',D2=today(),cur='dash';
 let lastReceipt=null;
@@ -645,7 +644,7 @@ function renderKasir(hanyaDaftar){
   const chips=getCats().map(c=>'<button class="chip '+(c===cat?'active':'')+'" onclick="setCat(\''+E(c)+'\')">'+E(c)+'</button>').join('');
   const prods=list.map(p=>'<article class="product" onclick="addCart(\''+p.id+'\')"><div class="product-art">'+(p.stok<=p.min?'<small>LOW</small>':'')+emoji(p)+'</div><div class="product-info"><h3>'+E(p.nama)+'</h3><p>'+E(p.kode||'-')+' · '+E(p.kategori||'')+'</p><div class="product-bottom"><div><div class="price">'+E(kodeHarga(p))+'</div><div class="stock">Stok: '+p.stok+'</div></div><button class="add" type="button">+</button></div></div></article>').join('')||'<div class="empty">Belum ada produk. Tambahkan di menu Data Produk.</div>';
   const sub=sum(C,i=>i.qty*i.harga),disc=Math.min(sub,+K.diskon||0),tot=Math.max(sub-disc,0);
-  const cartHtml=C.length?C.map((i,n)=>'<div class="cart-item"><div class="cart-thumb">'+emoji(i)+'</div><div><div class="item-name">'+E(i.nama)+'</div><div class="item-price">Kode: '+E(i.kode_harga)+'</div><input type="text" inputmode="numeric" placeholder="Harga jual" value="'+ribuan(i.harga)+'" oninput="liveRibuan(this)" onchange="C['+n+'].harga=angka(this.value);renderKasir();cekHargaMurahDebounced()" style="width:110px;padding:6px;margin:4px 0;border:1px solid var(--line);border-radius:6px">'+(i.harga>0&&((i.modal>0&&i.harga<i.modal)||murahFlags[i.id])?'<div style="color:#d64545;font-size:11px;font-weight:600">⚠ Di bawah harga beli</div>':'')+'<div class="qty"><button onclick="chgQty('+n+',-1)">−</button><span>'+i.qty+'</span><button onclick="chgQty('+n+',1)">+</button></div></div><div class="line-total">'+R(i.qty*i.harga)+'</div></div>').join(''):'<div class="empty">🛒<br>Keranjang masih kosong<br><small>Pilih produk untuk memulai transaksi</small></div>';
+  const cartHtml=C.length?C.map((i,n)=>'<div class="cart-item"><div class="cart-thumb">'+emoji(i)+'</div><div><div class="item-name">'+E(i.nama)+'</div><div class="item-price">Kode: '+E(i.kode_harga)+'</div><input type="text" inputmode="numeric" placeholder="Harga jual" value="'+ribuan(i.harga)+'" oninput="liveRibuan(this)" onchange="C['+n+'].harga=angka(this.value);renderKasir()" style="width:110px;padding:6px;margin:4px 0;border:1px solid var(--line);border-radius:6px">'+(i.harga>0&&i.modal>0&&i.harga<i.modal?'<div style="color:#d64545;font-size:11px;font-weight:600">⚠ Di bawah harga beli</div>':'')+'<div class="qty"><button onclick="chgQty('+n+',-1)">−</button><span>'+i.qty+'</span><button onclick="chgQty('+n+',1)">+</button></div></div><div class="line-total">'+R(i.qty*i.harga)+'</div></div>').join(''):'<div class="empty">🛒<br>Keranjang masih kosong<br><small>Pilih produk untuk memulai transaksi</small></div>';
   const h=
   '<div class="layout"><section><div class="section-head"><h2>Pilih Produk</h2><span>'+list.length+' produk</span></div><div class="toolbar"><div class="search"><input placeholder="Cari nama atau kode..." value="'+E(Q)+'" oninput="Q=this.value;renderKasir(true)"></div></div><div class="chips">'+chips+'</div><div class="products">'+prods+'</div></section>'+
   '<aside class="cart"><div class="cart-head"><div><h2>Keranjang</h2><small>'+C.reduce((s,i)=>s+i.qty,0)+' item</small></div><button class="clear" onclick="clearCart()">Hapus semua</button></div>'+
@@ -662,29 +661,23 @@ function renderKasir(hanyaDaftar){
   ['.products','.section-head'].forEach(x=>$(x).replaceWith(t.querySelector(x)));
 }
 function setCat(c){cat=c;renderKasir()}
-function addCart(id){const p=DB.Produk.find(x=>x.id===id);if(!p||p.stok<1)return toast('Stok habis');const ex=C.find(x=>x.id===id);if(ex){if(ex.qty>=p.stok)return toast('Melebihi stok');ex.qty++}else C.push({id,nama:p.nama,qty:1,harga:0,kode_harga:kodeHarga(p),modal:+p.harga_beli||0,kategori:p.kategori});renderKasir();toast(p.nama+' ditambahkan')}
-let _murahTimer=null;
-async function cekHargaMurah(){
-  // Untuk kasir/gudang, harga_beli tidak tersedia di klien (sengaja disembunyikan),
-  // jadi pengecekan "harga di bawah modal" ditanyakan ke server (tanpa membocorkan
-  // nilai harga_beli itu sendiri), lalu hasilnya di-cache di murahFlags untuk
-  // menampilkan tanda ⚠ di tiap item keranjang.
+function addCart(id){const p=DB.Produk.find(x=>x.id===id);if(!p||p.stok<1)return toast('Stok habis');const ex=C.find(x=>x.id===id);if(ex){if(ex.qty>=p.stok)return toast('Melebihi stok');ex.qty++}else{C.push({id,nama:p.nama,qty:1,harga:0,kode_harga:kodeHarga(p),modal:+p.harga_beli||0,kategori:p.kategori});ambilModalInstan(id)}renderKasir();toast(p.nama+' ditambahkan')}
+async function ambilModalInstan(id){
+  // Pemilik/dev sudah punya harga_beli langsung di klien (tidak perlu ini). Untuk
+  // kasir/gudang, harga_beli sengaja disembunyikan server, jadi diambil SEKALI saat
+  // barang masuk keranjang (bukan tiap kali harga diketik) dan disimpan di memori saja
+  // (tidak pernah dirender ke layar) — supaya pengecekan "di bawah harga beli"
+  // berikutnya 100% instan tanpa menunggu jaringan lagi.
   if(bos()||!S.url) return;
-  const items=C.filter(i=>i.harga>0).map(i=>({id:i.id,harga:i.harga}));
-  if(!items.length){ murahFlags={}; return; }
   try{
-    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'cekModal',items})})).json();
-    murahFlags={};
-    (j.murah||[]).forEach(m=>murahFlags[m.id]=true);
-    renderKasir();
-  }catch(e){ /* offline: biarkan status sebelumnya */ }
-}
-function cekHargaMurahDebounced(){
-  clearTimeout(_murahTimer);
-  _murahTimer=setTimeout(cekHargaMurah,500);
+    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'ambilModal',ids:[id]})})).json();
+    const m=+((j.modal||{})[id])||0;
+    const i=C.find(x=>x.id===id);
+    if(i&&m>0){ i.modal=m; renderKasir(); }
+  }catch(e){ /* offline: peringatan baru aktif setelah online lagi */ }
 }
 function chgQty(n,d){const i=C[n];if(!i)return;const p=DB.Produk.find(x=>x.id===i.id);const next=i.qty+d;if(next<=0)C.splice(n,1);else if(next>p.stok)return toast('Melebihi stok');else i.qty=next;renderKasir()}
-function clearCart(){C=[];K.diskon=0;murahFlags={};renderKasir()}
+function clearCart(){C=[];K.diskon=0;renderKasir()}
 
 async function checkout(){
   if(!C.length)return;
@@ -692,11 +685,13 @@ async function checkout(){
   if(C.some(i=>!(i.harga>0))) return alert('Isi harga jual semua barang');
   const sub=sum(C,i=>i.qty*i.harga),disc=Math.min(sub,Math.max(0,+K.diskon||0)),tot=sub-disc;
   if(K.bayar&&+K.bayar<tot) return alert('Uang diterima kurang '+R(tot-K.bayar));
-  let murah=bos()?C.filter(i=>i.harga>0&&i.modal>0&&i.harga<i.modal):[];
-  if(!bos()&&S.url){
-    // Pemilik/dev bisa cek langsung (harga_beli tersedia di klien). Untuk kasir/gudang,
-    // harga_beli sengaja disembunyikan dari klien, jadi pengecekan dilakukan di server
-    // supaya peringatan ini tetap jalan tanpa membongkar harga modal asli ke kasir.
+  // Pengecekan utama: instan, lokal (modal sudah di-cache sejak barang ditambahkan
+  // ke keranjang lewat ambilModalInstan, jadi tidak perlu menunggu jaringan di sini).
+  let murah=C.filter(i=>i.harga>0&&i.modal>0&&i.harga<i.modal);
+  if(!bos()&&!murah.length&&S.url){
+    // Jaring pengaman tambahan (bukan jalur utama, tidak memperlambat kasus normal):
+    // kalau modal belum sempat ter-cache (misalnya barang ditambahkan saat offline),
+    // cek sekali lagi ke server sebelum transaksi benar-benar diproses.
     try{
       const items=C.filter(i=>i.harga>0).map(i=>({id:i.id,harga:i.harga}));
       if(items.length){
