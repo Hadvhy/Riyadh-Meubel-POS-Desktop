@@ -530,6 +530,8 @@ const ALL_MENU=[
   {id:'gudang',label:'Gudang',ico:'🏬',roles:['pemilik','gudang','dev']},
   {id:'supplier',label:'Supplier',ico:'🚚',roles:['pemilik','gudang','dev']},
   {id:'beli',label:'Pembelian',ico:'⇄',roles:['pemilik','gudang','dev']},
+  {id:'masuk',label:'Barang Masuk',ico:'📥',roles:['pemilik','gudang','dev']},
+  {id:'keluar',label:'Barang Keluar',ico:'📤',roles:['pemilik','gudang','dev']},
   {id:'kirim',label:'Pengiriman Barang',ico:'📦',roles:['pemilik','gudang','dev']},
   {id:'riwayat',label:'Riwayat Penjualan',ico:'🧾',roles:['pemilik','kasir','dev']},
   {id:'piutang',label:'Piutang Pelanggan',ico:'📒',roles:['pemilik','dev']},
@@ -888,7 +890,7 @@ function go(p){
   if(p!=='sesiaktif') SESIAKTIF_ST='idle';
   if(p!=='kesehatan') KESEHATAN_ST='idle';
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
-  const titles={gudang:'Gudang',piutang:'Piutang Pelanggan',riwayat:'Riwayat Penjualan',kode:'Kode Harga',dash:'Dashboard',kasir:'Kasir Penjualan',beli:'Pembelian Stok',stok:'Data Produk',pelanggan:'Data Pelanggan',supplier:'Data Supplier',kirim:'Pengiriman Barang',stat:'Statistik Pengguna',biaya:'Pengeluaran',lap:'Laporan',set:'Pengaturan',users:'Manajemen Pengguna',devtools:'Developer Tools',logubah:'Riwayat Perubahan',sinkron:'Monitor Sinkronisasi',errorlog:'Log Error Aplikasi',sesiaktif:'Sesi & Perangkat Aktif',kesehatan:'Kesehatan Sistem'};
+  const titles={masuk:'Barang Masuk',keluar:'Barang Keluar',gudang:'Gudang',piutang:'Piutang Pelanggan',riwayat:'Riwayat Penjualan',kode:'Kode Harga',dash:'Dashboard',kasir:'Kasir Penjualan',beli:'Pembelian Stok',stok:'Data Produk',pelanggan:'Data Pelanggan',supplier:'Data Supplier',kirim:'Pengiriman Barang',stat:'Statistik Pengguna',biaya:'Pengeluaran',lap:'Laporan',set:'Pengaturan',users:'Manajemen Pengguna',devtools:'Developer Tools',logubah:'Riwayat Perubahan',sinkron:'Monitor Sinkronisasi',errorlog:'Log Error Aplikasi',sesiaktif:'Sesi & Perangkat Aktif',kesehatan:'Kesehatan Sistem'};
   document.getElementById('pageTitle').textContent=titles[p]||'POS';
   document.getElementById('view').innerHTML=P[p]?P[p]():'';
   if(p==='kasir')renderKasir();
@@ -2077,6 +2079,80 @@ function cetakLaporan(){
   '<h2>BELUM DIBAYAR (per '+tgl(batas)+')</h2><table>'+baris('Sisa Piutang Pelanggan',piutang)+baris('Sisa Utang ke Supplier',utang)+'</table>'+
   '<p style="margin-top:22px;color:#777;font-size:11px">Dicetak '+tgl(today())+' oleh '+E(window.CURRENT?.nama||'-')+'. Rincian per transaksi ada di menu Riwayat Penjualan.</p>'+
   '</body></html>');
+}
+
+// ===== Barang Masuk & Barang Keluar =====
+// Disusun dari transaksi: masuk = Pembelian, keluar = Penjualan. Harga hanya untuk pemilik & dev.
+const MUT_AWAL=()=>({d1:today().slice(0,8)+'01',d2:today(),q:'',kategori:'',merk:'',gudang:'',hal:1,lihat:'rinci'});
+const MUT={masuk:MUT_AWAL(),keluar:MUT_AWAL()};
+const MUT_T={masuk:{judul:'Barang Masuk',pihak:'Supplier',no:'No. Faktur',dari:'pembelian',harga:'Harga Beli'},keluar:{judul:'Barang Keluar',pihak:'Pelanggan',no:'No. Transaksi',dari:'penjualan',harga:'Harga Jual'}};
+function barisMutasi(j){   // satu baris = satu barang dalam satu transaksi, terbaru di atas
+  const m=MUT[j], masuk=j==='masuk', peta=new Map(DB.Produk.map(p=>[p.id,p])), r=[];
+  DB[masuk?'Pembelian':'Penjualan'].forEach((x,n)=>{ if((m.d1&&x.tgl<m.d1)||(m.d2&&x.tgl>m.d2)) return; (x.items||[]).forEach(i=>{ if(!(+i.qty)) return;
+    const p=peta.get(i.id)||null, kode=masuk?(i.lot&&p&&lotBarang(p).length?kodeLot(p,i.lot):''):String(i.kode_lot||'');
+    r.push({tx:x.id,n,tgl:x.tgl,no:String((masuk?x.faktur:x.no)||'-'),pihak:String((masuk?x.supplier:x.pelanggan)||'-'),id:i.id,p,nama:p?namaBarang(p):String(i.nama||'-'),kategori:String(p&&p.kategori||'').trim(),merk:String(p&&p.merk||'').trim(),gudang:p?rapiLok(p.lokasi):'',letak:p?posisi(p):'',kode,qty:+i.qty,harga:+i.harga||0,nilai:(+i.harga||0)*i.qty}); }); });
+  return r.sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl))||b.n-a.n);
+}
+function saringMutasi(j,semua){
+  const m=MUT[j], kata=m.q.toLowerCase().split(/\s+/).filter(Boolean);
+  return semua.filter(r=>(!m.kategori||kunciFilter(r.kategori)===m.kategori)&&(!m.merk||kunciFilter(r.merk)===m.merk)&&(!m.gudang||kunciFilter(r.gudang)===m.gudang)&&(!kata.length||(t=>kata.every(k=>t.includes(k)))([r.nama,r.no,r.pihak,r.kode,r.kategori].join(' ').toLowerCase())));
+}
+function rekapMutasi(rows,kunci,label){   // jumlah unit & nilai per kelompok, terbanyak di atas
+  const o=new Map(); rows.forEach(r=>{ const k=kunci(r); if(!o.has(k)) o.set(k,{l:label(r),r,qty:0,nilai:0,tx:new Set()}); const a=o.get(k); a.qty+=r.qty; a.nilai+=r.nilai; a.tx.add(r.tx); });
+  return [...o.values()].map(a=>({...a,tx:a.tx.size})).sort((a,b)=>b.qty-a.qty||a.l.localeCompare(b.l,'id'));
+}
+const rekapBarang=rows=>rekapMutasi(rows,r=>r.id||r.nama,r=>r.nama);
+const angkaId=n=>(+n||0).toLocaleString('id-ID');
+function periodeMutasi(m){
+  const t=x=>sjTgl(x); if(!m.d1&&!m.d2) return 'Semua tanggal'; if(m.d1===m.d2) return t(m.d1);
+  if(m.d1&&m.d2&&m.d1.slice(0,7)===m.d2.slice(0,7)&&m.d1.slice(8)==='01'&&m.d2===akhirBulan(m.d1.slice(0,7))) return namaBulan(m.d1.slice(0,7));
+  return (m.d1?t(m.d1):'awal')+' s/d '+(m.d2?t(m.d2):'sekarang');
+}
+function isiMutasi(j){
+  const m=MUT[j], T=MUT_T[j], rows=saringMutasi(j,barisMutasi(j)), rekap=rekapBarang(rows), uang=bos(), K1=(l,v)=>'<div class="stat"><div class="stat-top">'+l+'</div><strong>'+v+'</strong></div>';
+  const stat='<div class="stats" style="margin:14px 0">'+K1('Total Unit',angkaId(sum(rows,r=>r.qty)))+K1('Jenis Barang',angkaId(rekap.length))+K1('Transaksi',angkaId(new Set(rows.map(r=>r.tx)).size))+(uang?K1('Nilai Barang',R(sum(rows,r=>r.nilai))):'')+'</div>';
+  const chip='<div class="chips">'+[['rinci','Rincian'],['rekap','Rekap per Barang']].map(([k,l])=>'<button type="button" class="chip '+(m.lihat===k?'active':'')+'" onclick="setMutasi(\''+j+'\',\'lihat\',\''+k+'\')">'+l+'</button>').join('')+'</div>';
+  const kosong=n=>'<tr><td colspan="'+n+'" style="color:var(--muted)">'+(m.q||m.kategori||m.merk||m.gudang?'Tidak ditemukan.':'Tidak ada '+T.judul.toLowerCase()+' pada periode ini.')+'</td></tr>';
+  const o=potongHal(m.lihat==='rekap'?rekap:rows,m.hal); m.hal=o.hal;
+  const tabel=m.lihat==='rekap'
+    ?'<table class="tp"><tr class="kepala"><th>Nama Barang<th>Kategori<th>Gudang<th>Transaksi<th>Unit '+(j==='masuk'?'Masuk':'Keluar')+'<th>Sisa Stok'+(uang?'<th>Nilai':'')+'</tr>'+(o.isi.map(a=>'<tr><td class="nm">'+E(a.l)+'<td data-l="Kategori">'+E(a.r.kategori||'-')+'<td data-l="Gudang">'+E(a.r.letak||'-')+'<td data-l="Transaksi">'+angkaId(a.tx)+'<td data-l="Unit '+(j==='masuk'?'Masuk':'Keluar')+'"><b>'+angkaId(a.qty)+'</b><td data-l="Sisa Stok">'+(a.r.p?angkaId(a.r.p.stok):'-')+(uang?'<td class="uang" data-l="Nilai">'+R(a.nilai):'')+'</tr>').join('')||kosong(7))
+    :'<table class="tp"><tr class="kepala"><th>Nama Barang<th>Tanggal<th>'+T.no+'<th>'+T.pihak+'<th>Gudang<th>Unit'+(uang?'<th>'+T.harga+'<th>Nilai<th>':'')+'</tr>'+(o.isi.map(r=>'<tr><td class="nm">'+E(r.nama)+(r.kode?'<br><span class="lot">'+E(r.kode)+'</span>':'')+'<td data-l="Tanggal">'+E(sjTgl(r.tgl))+'<td data-l="'+T.no+'">'+E(r.no)+'<td data-l="'+T.pihak+'">'+E(r.pihak)+'<td data-l="Gudang">'+E(r.letak||'-')+'<td data-l="Unit"><b>'+angkaId(r.qty)+'</b>'+(uang?'<td class="uang" data-l="'+T.harga+'">'+R(r.harga)+'<td class="uang" data-l="Nilai">'+R(r.nilai)+'<td class="aksi-tp"><div class="tbl"><button type="button" class="btn o" onclick="'+(j==='masuk'?'ubahBeli':'bukaEditJual')+'(\''+E(r.tx)+'\')">Ubah</button></div>':'')+'</tr>').join('')||kosong(9));
+  return stat+chip+'<div class="table-wrap wadah-tp">'+tabel+'</table></div>'+tombolHal(m.lihat==='rekap'?rekap.length:rows.length,o,j==='masuk'?'halMasuk':'halKeluar',m.lihat==='rekap'?'jenis barang':'baris');
+}
+function gambarMutasi(j){ const k=document.getElementById('isiMutasi'); if(k) k.innerHTML=isiMutasi(j); }
+function setMutasi(j,f,v){ const m=MUT[j]; m[f]=v; m.hal=1; if(f==='d1'||f==='d2') go(j); else gambarMutasi(j); }
+function bulanMutasi(j,v){ if(v==='custom') return; const m=MUT[j]; if(v==='semua'){m.d1='';m.d2=''} else if(v==='hari'){m.d1=m.d2=today()} else {m.d1=v+'-01';m.d2=akhirBulan(v)} m.hal=1; go(j); }
+function halMutasi(j,n){ MUT[j].hal=n; gambarMutasi(j); document.getElementById('kartuMutasi').scrollIntoView({block:'start'}); }
+const halMasuk=n=>halMutasi('masuk',n), halKeluar=n=>halMutasi('keluar',n);
+function halamanMutasi(j){
+  const m=MUT[j], T=MUT_T[j], semua=barisMutasi(j), q="'"+j+"'", th=today().slice(0,7);
+  ['kategori','merk','gudang'].forEach(k=>{ if(m[k]&&!semua.some(r=>kunciFilter(r[k])===m[k])) m[k]=''; });   // pilihan yang tidak ada di periode ini dilepas
+  const bl=m.d1&&m.d2&&m.d1.slice(8)==='01'&&(m.d2===akhirBulan(m.d1.slice(0,7))||(m.d1.slice(0,7)===th&&m.d2===today()))?m.d1.slice(0,7):'', hari=m.d1===today()&&m.d2===today(), pilih=!m.d1&&!m.d2?'semua':hari?'hari':bl||'custom';
+  const bulan=[...new Set([th,bl,...DB[j==='masuk'?'Pembelian':'Penjualan'].map(x=>String(x.tgl).slice(0,7))])].filter(b=>/^\d{4}-\d{2}$/.test(b)).sort().reverse(), O=(v,l)=>'<option value="'+v+'" '+(v===pilih?'selected':'')+'>'+l+'</option>';
+  const F=(k,l,s)=>'<div class="sjf"><label for="mt_'+k+'">'+l+'</label><select id="mt_'+k+'" onchange="setMutasi('+q+',\''+k+'\',this.value)">'+opsiFilter(semua,k,m[k],s)+'</select></div>', D=(k,l)=>'<div class="sjf"><label for="mt_'+k+'">'+l+'</label><input type="date" id="mt_'+k+'" value="'+m[k]+'" onchange="setMutasi('+q+',\''+k+'\',this.value)"></div>';
+  return '<div class="card" id="kartuMutasi"><h3>'+T.judul+'</h3><p style="color:var(--muted);font-size:12px;margin:0 0 12px">Terisi otomatis dari setiap '+T.dari+'.</p><div class="kisi"><div class="sjf"><label for="mt_bln">PERIODE</label><select id="mt_bln" onchange="bulanMutasi('+q+',this.value)">'+(pilih==='custom'?O('custom','Tanggal pilihan'):'')+O('hari','Hari ini')+bulan.map(b=>O(b,namaBulan(b))).join('')+O('semua','Semua tanggal')+'</select></div>'+D('d1','DARI TANGGAL')+D('d2','SAMPAI TANGGAL')+F('kategori','KATEGORI','Semua kategori')+F('merk','MERK','Semua merk')+F('gudang','GUDANG','Semua gudang')+'</div>'+
+    '<div class="toolbar" style="margin:12px 0"><div class="search"><input type="search" id="mt_q" autocomplete="off" placeholder="Cari barang, '+T.pihak.toLowerCase()+', atau nomor..." value="'+E(m.q)+'" oninput="setMutasi('+q+',\'q\',this.value)"></div></div>'+
+    '<div class="row"><button type="button" class="btn" onclick="cetakMutasi('+q+','+bos()+')">🖨 Cetak Laporan</button>'+(bos()?'<button type="button" class="btn o" onclick="cetakMutasi('+q+',false)">Cetak Tanpa Harga</button>':'')+'</div><div id="isiMutasi">'+isiMutasi(j)+'</div></div>';
+}
+P.masuk=()=>halamanMutasi('masuk');
+P.keluar=()=>halamanMutasi('keluar');
+function cetakMutasi(j,uang){
+  uang=uang&&bos(); const m=MUT[j], T=MUT_T[j], semua=barisMutasi(j), rows=saringMutasi(j,semua); if(!rows.length) return alert('Tidak ada '+T.judul.toLowerCase()+' yang bisa dicetak');
+  const arah=j==='masuk'?'Masuk':'Keluar', n='<td class="n">', H=(...a)=>'<tr>'+a.map(x=>x[0]==='>'?'<th class="n">'+x.slice(1)+'</th>':'<th>'+x+'</th>').join('')+'</tr>', unit=sum(rows,r=>r.qty), nilai=sum(rows,r=>r.nilai), rekap=rekapBarang(rows);
+  const asli=k=>{ const r=semua.find(r=>kunciFilter(r[k])===m[k]); return r?r[k]:''; }, saring=[m.kategori&&'Kategori: '+asli('kategori'),m.merk&&'Merk: '+asli('merk'),m.gudang&&'Gudang: '+asli('gudang'),m.q.trim()&&'Pencarian: "'+m.q.trim()+'"'].filter(Boolean);
+  const urut=rows.slice().sort((a,b)=>String(a.tgl).localeCompare(String(b.tgl))||a.n-b.n), hari=new Map(); urut.forEach(r=>{ if(!hari.has(r.tgl)) hari.set(r.tgl,[]); hari.get(r.tgl).push(r); });
+  let no=0; const kol=uang?8:6;
+  const rinci=[...hari].map(([t,a])=>'<tr class="hr"><td colspan="'+kol+'">'+E(sjTgl(t))+'</td></tr>'+a.map(r=>'<tr><td>'+(++no)+'</td><td>'+E(r.no)+'</td><td>'+E(r.pihak)+'</td><td>'+E(r.nama)+(r.kode?'<br><small>Kode '+E(r.kode)+'</small>':'')+'</td><td>'+E(r.letak||'-')+'</td>'+n+angkaId(r.qty)+'</td>'+(uang?n+R(r.harga)+'</td>'+n+R(r.nilai)+'</td>':'')+'</tr>').join('')+'<tr class="sb"><td colspan="5">Jumlah '+E(sjTgl(t))+'</td>'+n+angkaId(sum(a,r=>r.qty))+'</td>'+(uang?'<td></td>'+n+R(sum(a,r=>r.nilai))+'</td>':'')+'</tr>').join('');
+  const kelompok=(judul,k,kosong)=>{ const a=rekapMutasi(rows,r=>kunciFilter(r[k])||'',r=>r[k]||kosong); return '<div class="blok"><h3>Per '+judul+'</h3><table>'+H(judul,'>Transaksi','>Unit',...(uang?['>Nilai']:[]))+a.map(o=>'<tr><td>'+E(o.l)+'</td>'+n+angkaId(o.tx)+'</td>'+n+angkaId(o.qty)+'</td>'+(uang?n+R(o.nilai)+'</td>':'')+'</tr>').join('')+'</table></div>'; };
+  const I=(l,v)=>'<tr><td>'+l+'</td><td><b>'+v+'</b></td></tr>', tx=new Set(rows.map(r=>r.tx)).size;
+  cetakHTML('<html><head><meta charset="utf-8"><title>Laporan '+T.judul+'</title><style>@page{size:A4 landscape;margin:12mm}body{font:12px/1.45 Arial,sans-serif;max-width:1040px;margin:0 auto;color:#222}h1{font-size:18px;margin:0 0 2px}h2{font-size:15px;margin:14px 0 8px;border-bottom:2px solid #333;padding-bottom:4px}h3{font-size:13px;margin:18px 0 4px;page-break-after:avoid}p{margin:2px 0}table{width:100%;border-collapse:collapse}thead{display:table-header-group}th,td{padding:5px 6px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{border-bottom:1px solid #333;background:#f2f2f2}.n{text-align:right;white-space:nowrap}tr{page-break-inside:avoid}.hr td{background:#fafafa;font-weight:700;page-break-after:avoid}.sb td{font-weight:700;border-bottom:1px solid #888}.t td{border-top:2px solid #333;font-weight:700}small{color:#666}.info{width:auto;margin-top:8px}.info td{border:0;padding:2px 18px 2px 0}.dua{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.blok{break-inside:auto}.head{display:flex;gap:14px;align-items:center}.head img{width:56px;height:56px;object-fit:cover;border-radius:8px}.ttd{display:flex;justify-content:space-around;margin-top:30px;text-align:center;page-break-inside:avoid}.ttd div{width:200px}.ttd i{display:block;height:58px;border-bottom:1px solid #333}</style></head><body>'+
+  '<div class="head">'+(S.logo?'<img src="'+E(S.logo)+'">':'')+'<div><h1>'+E(S.nama||'Riyadh Meubel')+'</h1><p>'+E(S.alamat||'')+'</p><p>'+E(S.telp||'')+'</p></div></div>'+
+  '<h2>LAPORAN '+T.judul.toUpperCase()+'</h2><table class="info">'+I('Periode',E(periodeMutasi(m)))+(saring.length?I('Saringan',E(saring.join(' · '))):'')+I('Transaksi',angkaId(tx))+I('Jenis barang',angkaId(rekap.length))+I('Total unit '+arah.toLowerCase(),angkaId(unit))+(uang?I('Nilai barang',R(nilai)):'')+'</table>'+
+  '<h3>Rincian per Tanggal</h3><table><thead>'+H('No',T.no,T.pihak,'Nama Barang','Gudang','>Unit',...(uang?['>'+T.harga,'>Nilai']:[]))+'</thead><tbody>'+rinci+'<tr class="t"><td colspan="5">TOTAL</td>'+n+angkaId(unit)+'</td>'+(uang?'<td></td>'+n+R(nilai)+'</td>':'')+'</tr></tbody></table>'+
+  '<h3>Rekap per Barang</h3><table><thead>'+H('No','Nama Barang','Kategori','Gudang','>Transaksi','>Unit '+arah,'>Sisa Stok',...(uang?['>Nilai']:[]))+'</thead><tbody>'+rekap.map((a,i)=>'<tr><td>'+(i+1)+'</td><td>'+E(a.l)+'</td><td>'+E(a.r.kategori||'-')+'</td><td>'+E(a.r.letak||'-')+'</td>'+n+angkaId(a.tx)+'</td>'+n+angkaId(a.qty)+'</td>'+n+(a.r.p?angkaId(a.r.p.stok):'-')+'</td>'+(uang?n+R(a.nilai)+'</td>':'')+'</tr>').join('')+'<tr class="t"><td colspan="5">TOTAL</td>'+n+angkaId(unit)+'</td><td></td>'+(uang?n+R(nilai)+'</td>':'')+'</tr></tbody></table>'+
+  '<div class="dua">'+kelompok(T.pihak,'pihak','-')+kelompok('Kategori','kategori','Tanpa kategori')+kelompok('Merk','merk','Tanpa merk')+kelompok('Gudang','gudang','Belum masuk gudang')+'</div>'+
+  '<p style="margin-top:16px;color:#777;font-size:11px">'+(uang?(j==='masuk'?'Nilai dihitung sebelum potongan harga dan ongkos kirim faktur. ':'Nilai dihitung sebelum diskon transaksi. '):'')+'Gudang dan sisa stok adalah keadaan saat dicetak. Dicetak '+E(sjTgl(today()))+' oleh '+E(window.CURRENT?.nama||'-')+'.</p>'+
+  '<div class="ttd"><div>Dibuat oleh<i></i></div><div>Diperiksa oleh<i></i></div></div></body></html>');
 }
 
 // ===== Media sosial toko (struk, foto WhatsApp, faktur, surat jalan) =====
