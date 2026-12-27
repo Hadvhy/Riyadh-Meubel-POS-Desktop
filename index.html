@@ -768,6 +768,14 @@ function flush(){
 }
 setInterval(flush,30000);
 setInterval(cekOnline,60000);
+// Kasir memperbarui modal, harga, dan stok sendiri: tiap 5 menit dan saat aplikasi dibuka lagi. Tidak berjalan selagi ada transaksi atau isian.
+let _segar=Date.now();
+async function segarkanKasir(){
+  if(cur!=='kasir'||!window.CURRENT||!navigator.onLine||document.hidden||C.length||antreanKu()||document.querySelector('dialog[open],.modal.show')||document.activeElement?.matches?.('input,select,textarea')) return;
+  _segar=Date.now(); const y=scrollY; await pull(true); if(cur==='kasir') scrollTo(0,y);
+}
+setInterval(segarkanKasir,300000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-_segar>60000) segarkanKasir(); });
 async function pull(silent){
   if(!S.url){ if(!silent) toast('Isi URL di Pengaturan'); return; }
   try{
@@ -785,6 +793,7 @@ async function pull(silent){
     if(Array.isArray(r.Users) && r.Users.length && !(silent && isDirty('Users'))){
       USERS=r.Users.map(normUser); saveUsers(); localStorage.setItem('usersSynced','1');
     }
+    perbaikiModal();
     if(!silent) toast('Data diambil dari server');
     if(cur && window.CURRENT) go(cur);
   }catch(e){ if(!silent) toast('Gagal mengambil data'); }
@@ -1518,14 +1527,14 @@ function bedaModal(i,seb){
 }
 // Ganti isi barang satu pembelian: stok, harga modal, dan nomor kode stok ikut disesuaikan.
 // Harga modal hanya berubah bila barang itu berasal dari pembelian terakhirnya.
-function terapkanBeli(x,baru){
+function terapkanBeli(x,baru,geser){
   const lamaItems=x.items||[], urut=[...new Set([...lamaItems,...baru].map(i=>i.id))]; _riwLot=null;
-  const ds=ubahanStok(lamaItems,baru); DB.Produk.forEach(p=>{ if(ds.get(p.id)) p.stok=(+p.stok||0)+ds.get(p.id); });
+  const ds=geser||ubahanStok(lamaItems,baru); DB.Produk.forEach(p=>{ if(ds.get(p.id)) p.stok=(+p.stok||0)+ds.get(p.id); });
   const rencana=urut.map(id=>{
     const p=DB.Produk.find(v=>v.id===id), o=lamaItems.find(i=>i.id===id), n=baru.find(i=>i.id===id), riw=riwayatLot(id).slice(), dasar=riw.length?riw[0].lot-(bedaModal(riw[0])?1:0):1, k=o?riw.indexOf(o):-1;
-    const adaSesudah=DB.Pembelian.slice(DB.Pembelian.indexOf(x)+1).some(r=>(r.items||[]).some(i=>i.id===id)), sama=p&&o&&+p.harga_beli===+o.harga;
+    const adaSesudah=DB.Pembelian.slice(DB.Pembelian.indexOf(x)+1).some(r=>(r.items||[]).some(i=>i.id===id&&+i.harga>0)), sama=p&&o&&+p.harga_beli===+o.harga;
     if(o&&n){ n.lama=o.lama; n.lot=o.lot; if(n.lama===undefined) delete n.lama; if(n.lot===undefined) delete n.lot;
-      const a=+o.harga||+o.lama||0, z=+n.harga||+o.lama||0; if(a!==z){ const s=k>=0?riw[k+1]:null; if(s&&+s.lama===a) s.lama=z; if(!adaSesudah&&p&&(+p.harga_beli||0)===a&&(z>0||bssPenuh(n))) p.harga_beli=z; } }
+      const a=+o.harga||+o.lama||0, z=+n.harga||+o.lama||0; if(a!==z){ for(let j=k+1;k>=0&&riw[j]&&+riw[j].lama===a;j++){ riw[j].lama=z; if(+riw[j].harga>0) break; } if(!adaSesudah&&p&&(+p.harga_beli||0)===a&&(z>0||bssPenuh(n))) p.harga_beli=z; } }
     else if(o){ const s=k>=0?riw[k+1]:null; if(s&&+s.lama===+o.harga) s.lama=+o.lama||0; if(!adaSesudah&&sama&&(+o.lama>0||(k>0&&+o.harga>0&&bssPenuh(riw[k-1])))) p.harga_beli=+o.lama||0; }
     else{ const idx=DB.Pembelian.indexOf(x), pos=DB.Pembelian.slice(0,idx).reduce((a,r)=>a+(r.items||[]).filter(i=>i.id===id&&i.lot).length,0), seb=riw[pos-1], s=riw[pos];
       n.lama=seb?(+seb.harga||+seb.lama||0):s?+s.lama||0:+(p&&p.harga_beli)||0; n.lot=1; if(s) s.lama=+n.harga||n.lama; else if(p&&!adaSesudah&&+n.harga>0) p.harga_beli=+n.harga; }
@@ -1540,16 +1549,22 @@ async function ubahBeli(id){
   V=Object.assign(V_BARU(),{id,supplier:x.supplier==='-'?'':String(x.supplier||''),faktur:String(x.faktur||''),tgl:x.tgl,status:x.status||'Lunas',jatuh_tempo:x.jatuh_tempo||'',potongan:+x.potongan||0,ongkir:+x.ongkir||0});
   B=gabungBss(x.items||[]); go('beli'); document.getElementById('kartuBeli').scrollIntoView({block:'start'});
 }
-// Pembelian yang tersimpan saat modal masih dibagi rata dengan unit gratis: pisahkan dan kembalikan modalnya ke harga faktur
-const beliRata=()=>DB.Pembelian.filter(x=>(x.items||[]).some(i=>+i.bss>0&&!bssPenuh(i)));
-async function perbaikiRata(){
-  const a=beliRata(); if(!a.length||!bos()) return; if(!await siapBss(a.flatMap(x=>gabungBss(x.items)))) return;
-  if(!await tanya(a.length+' pembelian akan diperbaiki:\n- modal kembali ke harga faktur\n- unit gratis menjadi barang BSS sendiri\n\nTotal faktur tidak berubah. Lanjutkan?')) return;
-  const gagal=[]; beliRata().forEach(x=>{
-    const pisah=pisahBss(gabungBss(x.items)); for(const [id,n] of ubahanStok(x.items,pisah.items)){ const p=DB.Produk.find(v=>v.id===id); if(p&&n<0&&(+p.stok||0)+n<0) return gagal.push((x.faktur||sjTgl(x.tgl))+': stok '+namaBarang(p)+' tinggal '+p.stok); }
-    DB.Produk.push(...pisah.produk); terapkanBeli(x,pisah.items);
+// Catatan lama saat modal masih dibagi rata dengan unit gratis: modal dikembalikan ke harga faktur dan unit gratis dipisah menjadi barang BSS.
+// Berjalan sendiri di akun pemilik/dev setiap selesai mengambil data terbaru.
+function perbaikiModal(){
+  if(!bos()||V.id||antreanKu()||!navigator.onLine||+(localStorage.getItem('versiServer')||0)<5) return 0;
+  const cari=id=>DB.Produk.find(p=>p.id===id), campur=i=>{ const p=+i.bss>0&&!i.dari&&cari(i.id); return p&&!p.bss_dari&&(!bssPenuh(i)||+p.harga_beli>0); }; let n=0;
+  DB.Pembelian.filter(x=>(x.items||[]).some(campur)).forEach(x=>{
+    const pisah=pisahBss(gabungBss(x.items)), ds=ubahanStok(x.items,pisah.items); DB.Produk.push(...pisah.produk);
+    pisah.items.forEach(i=>{ const p=i.dari&&cari(i.dari), kurang=p?-((+p.stok||0)+(ds.get(p.id)||0)):0; if(kurang>0){ ds.set(p.id,ds.get(p.id)+kurang); ds.set(i.id,(ds.get(i.id)||0)-kurang); } });   // unit yang sudah terjual tidak ikut dipindah
+    terapkanBeli(x,pisah.items,ds); n++;
   });
-  sync('Pembelian'); sync('Produk'); go('beli'); if(gagal.length) alert('Belum bisa diperbaiki karena sebagian barangnya sudah terjual:\n'+gagal.join('\n')); else toast('Modal & BSS sudah diperbaiki');
+  DB.Produk.forEach(p=>{   // sudah dipisah, tetapi modal barangnya masih angka rata-rata
+    if(p.bss_dari||!(+p.harga_beli>0)) return; const bayar=DB.Pembelian.flatMap(x=>(x.items||[]).filter(i=>i.id===p.id&&+i.harga>0&&!(+i.bss>0)).map(i=>({i,x}))).at(-1); if(!bayar) return;
+    const g=(bayar.x.items||[]).find(i=>i.dari===p.id&&!i.tetap), h=+bayar.i.harga, q=+bayar.i.qty, rata=g?Math.round(q*h/(q+(+g.qty||0))):0; if(!g||rata===h||+p.harga_beli!==rata) return;
+    p.harga_beli=h; n++; });
+  if(n){ _riwLot=null; sync('Pembelian'); sync('Produk'); toast('Modal dikembalikan ke harga faktur, BSS dipisahkan'); }
+  return n;
 }
 function batalUbahBeli(){ B=[]; V=V_BARU(); go('beli'); }
 function simpanUbahBeli(supplier,faktur,hutang,total){
@@ -1665,7 +1680,7 @@ async function hapusBarisBeli(n){ const i=B[n]; if(!await tanya('Hapus "'+i.nama
 function gambarTotalBeli(){ document.getElementById('totalBeli').innerHTML=teksTotalBeli(); }
 P.beli=()=>{
   const F=(l,h)=>'<div class="sjf"><label>'+l+'</label>'+h+'</div>', T=(k,ph)=>'<input value="'+E(V[k])+'" placeholder="'+ph+'" autocomplete="off" oninput="V.'+k+'=this.value">', U=k=>'<input type="text" inputmode="numeric" placeholder="0" value="'+ribuan(V[k])+'" oninput="liveRibuan(this);V.'+k+'=angka(this.value);gambarTotalBeli()">', D=k=>'<input type="date" value="'+E(V[k])+'" onchange="V.'+k+'=this.value">';
-  return (bos()&&beliRata().length?'<div class="card" style="border-color:#e6c178;background:#fffdf5"><b>'+beliRata().length+' pembelian masih membagi rata modal dengan unit gratis.</b><p style="margin:6px 0 12px;font-size:13px">Perbaiki agar modal kembali ke harga faktur dan unit gratis menjadi barang BSS sendiri.</p><button class="btn" onclick="perbaikiRata()">Perbaiki Sekarang</button></div>':'')+'<div class="card" id="kartuBeli"'+(V.id?' style="border-color:#e6c178;background:#fffdf5"':'')+'><h3>'+(V.id?'Ubah Pembelian'+(V.faktur?' '+E(V.faktur):''):'Pembelian dari Supplier')+'</h3><div class="kisi" style="margin-bottom:12px">'+
+  return '<div class="card" id="kartuBeli"'+(V.id?' style="border-color:#e6c178;background:#fffdf5"':'')+'><h3>'+(V.id?'Ubah Pembelian'+(V.faktur?' '+E(V.faktur):''):'Pembelian dari Supplier')+'</h3><div class="kisi" style="margin-bottom:12px">'+
     F('SUPPLIER','<input data-pilih="Supplier" autocomplete="off" placeholder="Ketik atau pilih supplier" value="'+E(V.supplier)+'" oninput="V.supplier=this.value" onchange="V.supplier=this.value">')+
     F('NO. FAKTUR (OPSIONAL)',T('faktur','Contoh: INV-00123'))+F('TANGGAL FAKTUR',D('tgl'))+
     F('PEMBAYARAN','<select onchange="V.status=this.value;go(\'beli\')">'+['Lunas','Belum lunas'].map(s=>'<option '+(V.status===s?'selected':'')+'>'+s+'</option>').join('')+'</select>')+(V.status==='Belum lunas'?F('JATUH TEMPO',D('jatuh_tempo')):'')+
