@@ -94,7 +94,7 @@ details.sjd>summary::before{content:'▸ ';color:var(--muted)}details.sjd[open]>
   .tk td[data-l]::before{content:attr(data-l);display:block;font-size:10px;font-weight:500;color:var(--muted)}
 }
 .halaman{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;font-size:12.5px;color:var(--muted)}.halaman div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.halaman b{color:var(--ink)}.halaman .chip{padding:9px 13px;font-size:12px}.halaman .chip:disabled{opacity:.4;cursor:default}
-.lihat-foto .besar{display:grid;place-items:center;min-height:200px;margin-bottom:14px;color:var(--muted);text-align:center}.lihat-foto img{max-width:100%;max-height:65vh;object-fit:contain;border-radius:10px}.lihat-foto .btn{width:100%}.aksi-rinci{display:flex;flex-wrap:wrap;gap:8px}.aksi-rinci .btn{flex:1 1 180px}.besar[hidden]{display:none}
+.lihat-foto .besar{display:grid;place-items:center;min-height:200px;margin-bottom:14px;color:var(--muted);text-align:center}.lihat-foto img{max-width:100%;max-height:65vh;object-fit:contain;border-radius:10px}.lihat-foto .btn{width:100%}.wa-pre{display:grid;place-items:center;min-height:90px;background:#f3eee6;border-radius:10px;padding:10px;color:var(--muted);text-align:center;font-size:13px}.wa-pre canvas{max-width:100%;max-height:42vh;border-radius:6px;box-shadow:0 4px 14px #0002}.aksi-rinci [hidden]{display:none}.aksi-rinci{display:flex;flex-wrap:wrap;gap:8px}.aksi-rinci .btn{flex:1 1 180px}.besar[hidden]{display:none}
 .tp input{padding:8px;border:1px solid var(--line);border-radius:7px;background:#fff}.wadah-tp .btn{line-height:1.3}
 .add{width:27px;height:27px;border-radius:8px;background:var(--navy);color:#fff;font-size:18px;line-height:1}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
@@ -530,7 +530,7 @@ const ALL_MENU=[
   {id:'logubah',label:'Riwayat Perubahan',ico:'📝',roles:['dev']},
   {id:'sinkron',label:'Monitor Sinkronisasi',ico:'🔄',roles:['dev']},
   {id:'errorlog',label:'Log Error Aplikasi',ico:'🐞',roles:['dev']},
-  {id:'sesiaktif',label:'Sesi & Perangkat Aktif',ico:'📶',roles:['dev']},
+  {id:'sesiaktif',label:'Sesi & Perangkat Aktif',ico:'📶',roles:['pemilik','dev']},
   {id:'kesehatan',label:'Kesehatan Sistem',ico:'🩺',roles:['dev']},
   {id:'devtools',label:'Developer Tools',ico:'🛠',roles:['dev']}
 ];
@@ -1011,7 +1011,7 @@ function renderKasir(hanyaDaftar){
   const list=DB.Produk.filter(p=>(cat==='Semua'||p.kategori===cat)&&cocokCari(p,Q)), o=potongHal(list,kasirHal); kasirHal=o.hal;
   const tempo=bos()&&K.status==='Belum lunas';
   const chips=getCats().map(c=>'<button class="chip '+(c===cat?'active':'')+'" data-c="'+E(c)+'" onclick="setCat(this.dataset.c)">'+E(c)+'</button>').join('');
-  const prods=(o.isi.length?'<table class="tk"><tr><th>Nama Barang<th>Stok<th>Modal<th>Harga Jual<th>Foto<th></tr>'+o.isi.map(p=>'<tr class="product'+(+p.stok<=0?' habis':'')+'" onclick="addCart(\''+p.id+'\')"><td class="nm">'+E(namaBarang(p))+(+p.stok<=0?'<small>Stok habis</small>':p.stok<=p.min?'<small>Stok hampir habis</small>':'')+daftarLot(p)+'<td data-l="Stok" class="st'+(p.stok<=p.min?' tipis':'')+'">'+(+p.stok||0).toLocaleString('id-ID')+'<td data-l="Modal">'+E(kodeHarga(p))+'<td data-l="Harga Jual" class="hj">'+(+p.harga_jual>0?R(p.harga_jual):'Belum diisi')+'<td>'+(p.foto?'<button type="button" class="lf" aria-label="Lihat foto" onclick="event.stopPropagation();lihatFoto(\''+p.id+'\')">📷<span> Lihat foto</span></button>':'<span style="color:var(--muted)">-</span>')+'<td><button class="add" type="button" aria-label="Tambah ke keranjang">+</button></tr>').join('')+'</table>':'<div class="empty">'+(DB.Produk.length?'Barang tidak ditemukan.':'Belum ada produk. Tambahkan di menu Data Produk.')+'</div>')+tombolHal(list.length,o,'halKasir');
+  const prods=(o.isi.length?'<table class="tk"><tr><th>Nama Barang<th>Stok<th>Modal<th>Harga Jual<th>Foto<th></tr>'+o.isi.map(p=>'<tr class="product'+(+p.stok<=0?' habis':'')+'" onclick="addCart(\''+p.id+'\')"><td class="nm">'+E(namaBarang(p))+(+p.stok<=0?'<small>Stok habis</small>':p.stok<=p.min?'<small>Stok hampir habis</small>':'')+daftarLot(p)+'<td data-l="Stok" class="st'+(p.stok<=p.min?' tipis':'')+'">'+(+p.stok||0).toLocaleString('id-ID')+'<td data-l="Modal">'+E(kodeHarga(p))+'<td data-l="Harga Jual" class="hj">'+(+p.harga_jual>0?R(p.harga_jual):'Belum diisi')+'<td>'+(p.foto?'<button type="button" class="lf" aria-label="Lihat foto" onclick="event.stopPropagation();lihatFoto(\''+p.id+'\')">📷<span> Lihat foto</span></button>':'<button type="button" class="lf" aria-label="Kirim ke WhatsApp" onclick="event.stopPropagation();kirimWA(\''+p.id+'\')">💬<span> Kirim WA</span></button>')+'<td><button class="add" type="button" aria-label="Tambah ke keranjang">+</button></tr>').join('')+'</table>':'<div class="empty">'+(DB.Produk.length?'Barang tidak ditemukan.':'Belum ada produk. Tambahkan di menu Data Produk.')+'</div>')+tombolHal(list.length,o,'halKasir');
   const sub=sum(C,i=>i.qty*i.harga),disc=Math.min(sub,+K.diskon||0),tot=Math.max(sub-disc,0);
   const cartHtml=C.length?C.map((i,n)=>'<div class="cart-item"><div class="cart-thumb">'+gambarBarang(i.id,emoji(i))+'</div><div><div class="item-name">'+E(i.nama)+'</div><div class="item-price">Modal: '+E(i.kode_harga)+'</div>'+(l=>l?'<span class="lot dulu">Keluarkan: '+E(l)+'</span>':'')(teksLot(DB.Produk.find(x=>x.id===i.id),i.qty))+'<input type="text" inputmode="numeric" placeholder="Isi harga" value="'+ribuan(i.harga)+'" oninput="liveRibuan(this)" onchange="C['+n+'].harga=angka(this.value);renderKasir();cekHargaItem('+n+')" style="width:110px;padding:6px;margin:4px 0;border:1px solid var(--line);border-radius:6px">'+infoNego(i)+(i.harga>0&&(bos()?(i.modal>0&&i.harga<i.modal):i._murah)?'<div style="color:#d64545;font-size:11px;font-weight:600">⚠ Di bawah harga beli</div>':'')+'<div class="qty"><button onclick="chgQty('+n+',-1)">−</button><span>'+i.qty+'</span><button onclick="chgQty('+n+',1)">+</button></div></div><div class="line-total">'+R(i.qty*i.harga)+'</div></div>').join(''):'<div class="empty">🛒<br>Keranjang masih kosong<br><small>Pilih produk untuk memulai transaksi</small></div>';
   const h=
@@ -1602,11 +1602,56 @@ function tombolHal(total,o,fn,satuan='barang'){
   const a=(o.hal-1)*PER_HAL+1, no=[...new Set([1,o.hal-1,o.hal,o.hal+1,o.jml])].filter(n=>n>=1&&n<=o.jml).sort((x,y)=>x-y), b=(n,t,mati)=>'<button type="button" class="chip '+(t===String(n)&&n===o.hal?'active':'')+'" '+(mati?'disabled':'')+' onclick="'+fn+'('+n+')">'+t+'</button>';
   return '<div class="halaman"><span>Menampilkan <b>'+a+'–'+(a+o.isi.length-1)+'</b> dari <b>'+total.toLocaleString('id-ID')+'</b> '+satuan+'</span>'+(o.jml>1?'<div>'+b(o.hal-1,'‹ Sebelumnya',o.hal===1)+no.map((n,i)=>(i&&n-no[i-1]>1?'<i>…</i>':'')+b(n,String(n))).join('')+b(o.hal+1,'Berikutnya ›',o.hal===o.jml)+'</div>':'')+'</div>';
 }
+// ===== Kirim foto & harga jual ke pelanggan lewat WhatsApp =====
+// Hanya nama, ukuran, dan harga jual. Merk, kode, modal, dan stok tidak ikut (merk sering berisi nama supplier).
+const namaUmum=p=>{const n=String(p.nama||'').trim(),u=String(p.ukuran||'').trim(),r=x=>x.toLowerCase().replace(/\s/g,'');return n+(u&&!r(n).includes(r(u))?' '+u:'')};
+function nomorWA(t){ let n=String(t||'').replace(/\D/g,''); if(n.startsWith('0')) n='62'+n.slice(1); else if(n.startsWith('8')) n='62'+n; return n.length>=10&&n.length<=15?n:''; }
+async function blobFoto(f){   // versi jernih dari Drive bila online, kalau tidak bisa pakai yang tersimpan di perangkat
+  const lokal=async()=>FOTO_LOKAL.has(f)?await (await _fetch(FOTO_LOKAL.get(f))).blob():null;
+  if(navigator.onLine) try{ const r=await _fetch('https://lh3.googleusercontent.com/d/'+f+'=w1000',{credentials:'omit',referrerPolicy:'no-referrer',signal:batasWaktu(5000)}), b=await r.blob(); if(r.ok&&b.type.startsWith('image/')) return b; }catch(e){}
+  const l=await lokal(); if(l) return l;
+  try{ const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'ambilFoto',ids:[f]})})).json(); if(j.foto&&j.foto[f]) return await (await _fetch(j.foto[f])).blob(); }catch(e){}
+  return null;
+}
+function gambarPromo(im,nama,harga){
+  const c=document.createElement('canvas'), x=c.getContext('2d'), W=1000, s=Math.min(W/im.width,1150/im.height), h=Math.round(im.height*s), F=(b,u)=>x.font=b+' '+u+'px Arial,Helvetica,sans-serif';
+  F('700',44); const baris=['']; nama.split(/\s+/).forEach(k=>{const t=(baris[baris.length-1]+' '+k).trim();if(x.measureText(t).width>W-80&&baris[baris.length-1]) baris.push(k);else baris[baris.length-1]=t}); if(baris.length>3){baris.length=3;baris[2]+='...'}
+  c.width=W; c.height=h+44+baris.length*54+(harga?86:0)+70; x.fillStyle='#fff'; x.fillRect(0,0,W,c.height); x.drawImage(im,(W-im.width*s)/2,0,im.width*s,h);
+  x.fillStyle='#c1121f'; x.fillRect(0,h,W,8); let y=h+62; x.textBaseline='alphabetic'; F('700',44); x.fillStyle='#263238'; baris.forEach(b=>{x.fillText(b,40,y,W-80);y+=54});
+  if(harga){ F('800',64); x.fillStyle='#c1121f'; x.fillText(R(harga),40,y+24,W-80); y+=86; }
+  F('400',28); x.fillStyle='#6b747a'; x.fillText([S.nama||'Riyadh Meubel',S.telp].filter(Boolean).join('  ·  '),40,y+6,W-80);
+  return c;
+}
+function kirimWA(id){
+  const p=DB.Produk.find(x=>x.id===id); if(!p) return; const plg=DB.Pelanggan.find(x=>K.pelanggan&&String(x.nama).toLowerCase()===K.pelanggan.trim().toLowerCase());
+  const d=kotakDialog('<h3>Kirim ke WhatsApp</h3><div id="wa_pre" class="wa-pre">'+(p.foto?'Menyiapkan foto...':'Barang ini belum ada fotonya. Yang dikirim hanya tulisan.')+'</div><div class="kisi" style="margin-top:12px"><div class="sjf lebar"><label for="wa_nama">NAMA BARANG YANG TAMPIL KE PELANGGAN</label><input id="wa_nama" autocomplete="off" value="'+E(namaUmum(p))+'"></div><div class="sjf"><label for="wa_harga">HARGA (RP)</label><input id="wa_harga" type="text" inputmode="numeric" autocomplete="off" placeholder="Kosong = tanpa harga" value="'+ribuan(p.harga_jual)+'"></div><div class="sjf"><label for="wa_no">NOMOR WA PELANGGAN (OPSIONAL)</label><input id="wa_no" type="tel" list="wa_daftar" autocomplete="off" placeholder="08xx..." value="'+E(plg?plg.telp||'':'')+'"></div></div><datalist id="wa_daftar">'+DB.Pelanggan.filter(x=>x.telp).map(x=>'<option value="'+E(x.telp)+'">'+E(x.nama)+'</option>').join('')+'</datalist><p id="wa_info" style="font-size:12px;color:var(--muted);margin:12px 0 0"></p><div class="aksi-rinci" style="margin-top:12px"><button type="button" class="btn" id="wa_bagi" hidden>📤 Kirim Foto & Harga</button><button type="button" class="btn" id="wa_chat">💬 Buka Chat WhatsApp</button><button type="button" class="btn o" id="wa_simpan" hidden>⬇ Simpan Gambar</button><button type="button" class="btn o" data-tutup>Tutup</button></div>');
+  const g=k=>d.querySelector('#wa_'+k), hp=matchMedia('(pointer:coarse)').matches; let im=null, jpg=null, png=null, urut=0;
+  const isi=()=>({nama:g('nama').value.trim()||namaUmum(p),harga:angka(g('harga').value)});
+  const pesan=()=>{const o=isi();return 'Informasi barang dari '+(S.nama||'Riyadh Meubel')+':\n\n*'+o.nama+'*\n'+(o.harga?'Harga: *'+R(o.harga)+'*':'Untuk harga, silakan tanyakan kepada kami.')+(S.alamat?'\n\n'+S.alamat:'')+(S.telp?'\nTelp/WA: '+S.telp:'')};
+  const jadi=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
+  const gambar=async()=>{
+    if(!im) return; const n=++urut, o=isi(), c=gambarPromo(im,o.nama,o.harga), a=await jadi(c,'image/jpeg',.88), b=await jadi(c,'image/png'); if(n!==urut||!d.isConnected) return; jpg=a; png=b;
+    g('pre').replaceChildren(c); g('simpan').hidden=false;
+    let bisa=false; try{ bisa=hp&&!!navigator.canShare?.({files:[new File([jpg],'barang.jpg',{type:'image/jpeg'})]}); }catch(e){}
+    g('bagi').hidden=!bisa; g('chat').classList.toggle('o',bisa); g('chat').textContent=bisa?'💬 Chat Tulisan Saja':'💬 Buka Chat WhatsApp';
+    g('info').textContent=bisa?'Tekan Kirim Foto & Harga, pilih WhatsApp, lalu pilih pelanggannya.':'Gambar disalin otomatis. Setelah chat terbuka, tekan Ctrl+V untuk menempelkannya, lalu kirim.';
+  };
+  let tunda; ['nama','harga'].forEach(k=>g(k).oninput=()=>{ if(k==='harga') liveRibuan(g(k)); jpg=png=null; clearTimeout(tunda); tunda=setTimeout(gambar,250); });
+  g('bagi').onclick=async()=>{ if(!jpg) return toast('Gambar sedang disiapkan'); try{ await navigator.share({files:[new File([jpg],'barang.jpg',{type:'image/jpeg'})],text:pesan()}); }catch(e){ if(e.name!=='AbortError') alert('Tidak bisa membuka menu berbagi. Pakai Simpan Gambar, lalu kirim dari WhatsApp.'); } };
+  g('simpan').onclick=()=>{ if(!jpg) return toast('Gambar sedang disiapkan'); const a=document.createElement('a'); a.href=URL.createObjectURL(jpg); a.download=isi().nama.replace(/[^\w \-]/g,'').slice(0,50)+'.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+  g('chat').onclick=async()=>{
+    const no=g('no').value.trim(), n=nomorWA(no); if(no&&!n) return alert('Nomor WhatsApp tidak benar. Contoh: 081234567890');
+    if(!hp&&png) try{ await navigator.clipboard.write([new ClipboardItem({'image/png':png})]); toast('Gambar disalin. Tekan Ctrl+V di chat'); }catch(e){ g('info').textContent='Gambar tidak bisa disalin otomatis. Pakai Simpan Gambar, lalu lampirkan di chat.'; }
+    const a=document.createElement('a'); a.href='https://wa.me/'+n+'?text='+encodeURIComponent(pesan()); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  document.activeElement?.blur();
+  if(p.foto) (async()=>{ try{ const b=await blobFoto(String(p.foto)); if(!b) throw 0; const i=new Image(), u=URL.createObjectURL(b); i.src=u; await i.decode(); im=i; await gambar(); URL.revokeObjectURL(u); }catch(e){ if(d.isConnected) g('pre').textContent='Foto belum bisa dimuat. Periksa internet, atau kirim tulisan saja.'; } })();
+}
 function lihatFoto(id){
   const p=DB.Produk.find(x=>x.id===id); if(!p) return;
   const d=document.createElement('dialog'), tutup=()=>{d.close();d.remove()}; d.className='kotak lihat-foto';
-  d.innerHTML='<h3>'+E(namaBarang(p))+'</h3><div class="besar">'+gambarBarang(id,'Foto belum bisa dimuat. Periksa koneksi internet.')+'</div><button type="button" class="btn">Tutup</button>';
-  d.onclick=e=>{ if(e.target===d||e.target.closest('.btn')) tutup(); }; d.addEventListener('cancel',e=>{e.preventDefault();tutup()});
+  d.innerHTML='<h3>'+E(namaBarang(p))+'</h3><div class="besar">'+gambarBarang(id,'Foto belum bisa dimuat. Periksa koneksi internet.')+'</div><div class="aksi-rinci">'+(window.CURRENT?.role==='gudang'?'':'<button type="button" class="btn o" data-wa>💬 Kirim ke WhatsApp</button>')+'<button type="button" class="btn">Tutup</button></div>';
+  d.onclick=e=>{ if(e.target.closest('[data-wa]')){ tutup(); return kirimWA(id); } if(e.target===d||e.target.closest('.btn')) tutup(); }; d.addEventListener('cancel',e=>{e.preventDefault();tutup()});
   document.body.appendChild(d); d.showModal();
 }
 let stokCat='Semua',stokQ='',stokHal=1,tipisHal=1;
@@ -2574,7 +2619,7 @@ async function paksaLogoutPerangkat(id,nama){
   }catch(e){ alert('Tidak bisa menghubungi server'); }
 }
 P.sesiaktif=()=>{
-  if(!window.CURRENT||window.CURRENT.role!=='dev') return '<div class="card">Halaman ini tidak tersedia.</div>';
+  if(!bos()) return '<div class="card">Halaman ini tidak tersedia.</div>';
   if(SESIAKTIF_ST==='idle'){SESIAKTIF_ST='loading';loadSesiAktif()}
   const head='<div class="row" style="align-items:center;margin-bottom:12px"><div style="flex:1;color:var(--muted);font-size:12px">Akun yang sedang login di perangkat masing-masing. Satu akun hanya bisa aktif di satu perangkat.</div><button class="btn o" style="flex:none" onclick="SESIAKTIF_ST=\'idle\';sesiaktifRender()">↻ Muat ulang</button></div>';
   if(SESIAKTIF_ST==='loading') return head+'<div class="card" style="color:var(--muted)">Memuat sesi aktif...</div>';
@@ -2582,9 +2627,10 @@ P.sesiaktif=()=>{
   if(SESIAKTIF_ST==='denied') return head+'<div class="card">Tidak diizinkan melihat halaman ini.</div>';
   const warn=SESIAKTIF_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari server.</div>':'';
   const rows=SESIAKTIF.map(x=>{
-    return '<tr><td><b>'+E(x.nama||'-')+'</b><br><span style="color:var(--muted);font-size:11px">'+E(x.username||'')+' · '+E(x.role||'')+'</span><td>'+E(x.info||'-')+'<td>'+E(fmtWaktu(x.waktu))+'<td><button class="btn x" style="padding:5px 10px;font-size:12px" onclick="paksaLogoutPerangkat(\''+x.id+'\',\''+E(x.nama||x.username||'').replace(/'/g,"\\'")+'\')">Paksa Logout</button></tr>';
+    const ini=x.id===window.CURRENT.id, aktif=Date.now()-x.waktu<10*60000;
+    return '<tr><td class="nm">'+E(x.nama||'-')+(ini?' <span class="lot dulu">Akun Anda</span>':'')+'<br><span style="color:var(--muted);font-size:11px;font-weight:400">'+E(x.username||'')+' · '+E(x.role||'')+'</span><td data-l="Perangkat">'+E(x.info||'-')+'<td data-l="Terakhir Aktif">'+E(fmtWaktu(x.waktu))+'<br><small style="font-weight:700;color:'+(aktif?'var(--green)">Sedang aktif':'var(--muted)">Tidak aktif')+'</small><td class="aksi-tp">'+(ini?'':'<div class="tbl"><button class="btn x" data-id="'+E(x.id)+'" data-nama="'+E(x.nama||x.username||'')+'" onclick="paksaLogoutPerangkat(this.dataset.id,this.dataset.nama)">Paksa Logout</button></div>')+'</tr>';
   }).join('')||'<tr><td colspan="4" style="color:var(--muted)">Tidak ada sesi aktif.</td></tr>';
-  return head+warn+'<div class="card"><h3>Sesi Aktif</h3><div class="table-wrap"><table><tr><th>Pengguna<th>Perangkat<th>Terakhir Aktif<th></tr>'+rows+'</table></div></div>';
+  return head+warn+'<div class="card"><h3>Sesi Aktif</h3><div class="table-wrap wadah-tp"><table class="tp"><tr class="kepala"><th>Pengguna<th>Perangkat<th>Terakhir Aktif<th></tr>'+rows+'</table></div></div>';
 };
 
 // ===== Kesehatan Sistem & Mode Pemeliharaan (dev) =====
