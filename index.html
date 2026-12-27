@@ -776,13 +776,20 @@ P.dash=()=>{
 function getCats(){return ['Semua',...new Set(DB.Produk.map(p=>p.kategori).filter(Boolean))]}
 function emoji(p){const m={kursi:'🪑',meja:'🪵',lemari:'🚪',sofa:'🛋️','tempat tidur':'🛏️',kasur:'🛏️',rak:'📚','meja makan':'🪵','kursi makan':'🪑'};return m[(p.kategori||'').toLowerCase()]||'🪑'}
 
+// Harga jual resmi hanya INFORMASI untuk kasir; harga transaksi selalu diisi manual.
+function infoNego(i){
+  const p=DB.Produk.find(x=>x.id===i.id), normal=+(p&&p.harga_jual)||0;
+  if(!normal) return '';
+  const beda=normal-i.harga;
+  return '<div style="font-size:10px;color:var(--muted)">Harga jual: '+R(normal)+(i.harga>0&&beda>0?' · <b style="color:var(--wood)">Nego −'+R(beda)+'</b>':'')+'</div>';
+}
 function renderKasir(hanyaDaftar){
   const q=Q.toLowerCase();
   let list=DB.Produk.filter(p=>(cat==='Semua'||p.kategori===cat)&&(p.nama+p.kode).toLowerCase().includes(q));
   const chips=getCats().map(c=>'<button class="chip '+(c===cat?'active':'')+'" onclick="setCat(\''+E(c)+'\')">'+E(c)+'</button>').join('');
-  const prods=list.map(p=>'<article class="product" onclick="addCart(\''+p.id+'\')"><div class="product-art">'+(p.stok<=p.min?'<small>LOW</small>':'')+emoji(p)+'</div><div class="product-info"><h3>'+E(p.nama)+'</h3><p>'+E(p.kode||'-')+' · '+E(p.kategori||'')+'</p><div class="product-bottom"><div><div class="price">'+E(kodeHarga(p))+'</div><div class="stock">Stok: '+p.stok+'</div></div><button class="add" type="button">+</button></div></div></article>').join('')||'<div class="empty">Belum ada produk. Tambahkan di menu Data Produk.</div>';
+  const prods=list.map(p=>'<article class="product" onclick="addCart(\''+p.id+'\')"><div class="product-art">'+(p.stok<=p.min?'<small>LOW</small>':'')+emoji(p)+'</div><div class="product-info"><h3>'+E(p.nama)+'</h3><p>'+E(p.kode||'-')+' · '+E(p.kategori||'')+'</p><div class="product-bottom"><div><div class="price">'+(+p.harga_jual>0?R(p.harga_jual):'Harga belum diisi')+'</div><div class="stock">Modal: '+E(kodeHarga(p))+' · Stok: '+p.stok+'</div></div><button class="add" type="button">+</button></div></div></article>').join('')||'<div class="empty">Belum ada produk. Tambahkan di menu Data Produk.</div>';
   const sub=sum(C,i=>i.qty*i.harga),disc=Math.min(sub,+K.diskon||0),tot=Math.max(sub-disc,0);
-  const cartHtml=C.length?C.map((i,n)=>'<div class="cart-item"><div class="cart-thumb">'+emoji(i)+'</div><div><div class="item-name">'+E(i.nama)+'</div><div class="item-price">Kode: '+E(i.kode_harga)+'</div><input type="text" inputmode="numeric" placeholder="Harga jual" value="'+ribuan(i.harga)+'" oninput="liveRibuan(this)" onchange="C['+n+'].harga=angka(this.value);renderKasir();cekHargaItem('+n+')" style="width:110px;padding:6px;margin:4px 0;border:1px solid var(--line);border-radius:6px">'+(i.harga>0&&(bos()?(i.modal>0&&i.harga<i.modal):i._murah)?'<div style="color:#d64545;font-size:11px;font-weight:600">⚠ Di bawah harga beli</div>':'')+'<div class="qty"><button onclick="chgQty('+n+',-1)">−</button><span>'+i.qty+'</span><button onclick="chgQty('+n+',1)">+</button></div></div><div class="line-total">'+R(i.qty*i.harga)+'</div></div>').join(''):'<div class="empty">🛒<br>Keranjang masih kosong<br><small>Pilih produk untuk memulai transaksi</small></div>';
+  const cartHtml=C.length?C.map((i,n)=>'<div class="cart-item"><div class="cart-thumb">'+emoji(i)+'</div><div><div class="item-name">'+E(i.nama)+'</div><div class="item-price">Modal: '+E(i.kode_harga)+'</div><input type="text" inputmode="numeric" placeholder="Isi harga" value="'+ribuan(i.harga)+'" oninput="liveRibuan(this)" onchange="C['+n+'].harga=angka(this.value);renderKasir();cekHargaItem('+n+')" style="width:110px;padding:6px;margin:4px 0;border:1px solid var(--line);border-radius:6px">'+infoNego(i)+(i.harga>0&&(bos()?(i.modal>0&&i.harga<i.modal):i._murah)?'<div style="color:#d64545;font-size:11px;font-weight:600">⚠ Di bawah harga beli</div>':'')+'<div class="qty"><button onclick="chgQty('+n+',-1)">−</button><span>'+i.qty+'</span><button onclick="chgQty('+n+',1)">+</button></div></div><div class="line-total">'+R(i.qty*i.harga)+'</div></div>').join(''):'<div class="empty">🛒<br>Keranjang masih kosong<br><small>Pilih produk untuk memulai transaksi</small></div>';
   const h=
   '<div class="layout"><section><div class="section-head"><h2>Pilih Produk</h2><span>'+list.length+' produk</span></div><div class="toolbar"><div class="search"><input placeholder="Cari nama atau kode..." value="'+E(Q)+'" oninput="Q=this.value;renderKasir(true)"></div></div><div class="chips">'+chips+'</div><div class="products">'+prods+'</div></section>'+
   '<aside class="cart"><div class="cart-head"><div><h2>Keranjang</h2><small>'+C.reduce((s,i)=>s+i.qty,0)+' item</small></div><button class="clear" onclick="clearCart()">Hapus semua</button></div>'+
@@ -1041,7 +1048,7 @@ function masukSebagai(user){
   CURRENT=user;
   if(!bos()){
     delete S.kode; saveS();
-    [DB,BASE].forEach(d=>{(d.Produk||[]).forEach(p=>{delete p.harga_beli;delete p.harga_jual});['Penjualan','Pembelian'].forEach(k=>(d[k]||[]).forEach(x=>(x.items||[]).forEach(i=>{delete i.modal;if(k==='Pembelian')delete i.harga})))});
+    [DB,BASE].forEach(d=>{(d.Produk||[]).forEach(p=>{delete p.harga_beli;if(user.role==='kasir')delete p.jual_kode;else delete p.harga_jual});['Penjualan','Pembelian'].forEach(k=>(d[k]||[]).forEach(x=>(x.items||[]).forEach(i=>{delete i.modal;if(k==='Pembelian')delete i.harga})))});
     saveDB(); simpanAntrean(); C=[];
   }
   try{ sessionStorage.setItem('currentUser',JSON.stringify(user)); }catch(e){}
