@@ -94,7 +94,7 @@ details.sjd>summary::before{content:'▸ ';color:var(--muted)}details.sjd[open]>
   .tk td[data-l]::before{content:attr(data-l);display:block;font-size:10px;font-weight:500;color:var(--muted)}
 }
 .halaman{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;font-size:12.5px;color:var(--muted)}.halaman div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.halaman b{color:var(--ink)}.halaman .chip{padding:9px 13px;font-size:12px}.halaman .chip:disabled{opacity:.4;cursor:default}
-.lihat-foto .besar{display:grid;place-items:center;min-height:200px;margin-bottom:14px;color:var(--muted);text-align:center}.lihat-foto img{max-width:100%;max-height:65vh;object-fit:contain;border-radius:10px}.lihat-foto .btn{width:100%}.wa-pre{display:grid;place-items:center;min-height:90px;background:#f3eee6;border-radius:10px;padding:10px;color:var(--muted);text-align:center;font-size:13px}.wa-aksi{position:sticky;bottom:-20px;margin:12px -4px 0;padding:10px 4px 20px;background:var(--paper)}.wa-aksi #wa_chat{flex:1 1 100%;padding:14px;font-size:15px}.wa-pre canvas{max-width:100%;max-height:34vh;border-radius:6px;box-shadow:0 4px 14px #0002}.aksi-rinci [hidden]{display:none}.aksi-rinci{display:flex;flex-wrap:wrap;gap:8px}.aksi-rinci .btn{flex:1 1 180px}.besar[hidden]{display:none}
+.lihat-foto .besar{display:grid;place-items:center;min-height:200px;margin-bottom:14px;color:var(--muted);text-align:center}.lihat-foto img{max-width:100%;max-height:65vh;object-fit:contain;border-radius:10px}.lihat-foto .btn{width:100%}.wa-pre{display:grid;place-items:center;min-height:90px;background:#f3eee6;border-radius:10px;padding:10px;color:var(--muted);text-align:center;font-size:13px}.wa-aksi{position:sticky;bottom:-20px;margin:12px -4px 0;padding:10px 4px 20px;background:var(--paper)}.wa-aksi #wa_chat,.wa-aksi #wa_bagi{flex:1 1 100%;padding:14px;font-size:15px}.wa-pre canvas{max-width:100%;max-height:34vh;border-radius:6px;box-shadow:0 4px 14px #0002}.aksi-rinci [hidden]{display:none}.aksi-rinci{display:flex;flex-wrap:wrap;gap:8px}.aksi-rinci .btn{flex:1 1 180px}.besar[hidden]{display:none}
 .tp input{padding:8px;border:1px solid var(--line);border-radius:7px;background:#fff}.wadah-tp .btn{line-height:1.3}
 .add{width:27px;height:27px;border-radius:8px;background:var(--navy);color:#fff;font-size:18px;line-height:1}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
@@ -1624,29 +1624,34 @@ function gambarPromo(im,nama,harga){
 }
 function kirimWA(id){
   const p=DB.Produk.find(x=>x.id===id); if(!p) return;
-  const d=kotakDialog('<h3>Kirim ke WhatsApp</h3><div id="wa_pre" class="wa-pre">'+(p.foto?'Menyiapkan foto...':'Barang ini belum ada fotonya. Yang dikirim hanya tulisan.')+'</div><div class="kisi" style="margin-top:12px"><div class="sjf lebar"><label for="wa_nama">NAMA BARANG YANG TAMPIL KE PELANGGAN</label><input id="wa_nama" autocomplete="off" value="'+E(namaUmum(p))+'"></div><div class="sjf"><label for="wa_harga">HARGA (RP)</label><input id="wa_harga" type="text" inputmode="numeric" autocomplete="off" placeholder="Kosong = tanpa harga" value="'+ribuan(p.harga_jual)+'"></div></div><p id="wa_info" style="font-size:12px;color:var(--muted);margin:12px 0 0"></p><div class="aksi-rinci wa-aksi"><button type="button" class="btn" id="wa_chat">💬 Pilih Kontak WhatsApp</button><button type="button" class="btn o" id="wa_bagi" hidden>📤 Kirim sebagai Gambar</button><button type="button" class="btn o" id="wa_simpan" hidden>⬇ Simpan Gambar</button><button type="button" class="btn o" data-tutup>Tutup</button></div>');
+  const d=kotakDialog('<h3>Kirim ke WhatsApp</h3><div id="wa_pre" class="wa-pre">'+(p.foto?'Menyiapkan foto...':'Barang ini belum ada fotonya. Yang dikirim hanya tulisan.')+'</div><div class="kisi" style="margin-top:12px"><div class="sjf lebar"><label for="wa_nama">NAMA BARANG YANG TAMPIL KE PELANGGAN</label><input id="wa_nama" autocomplete="off" value="'+E(namaUmum(p))+'"></div><div class="sjf"><label for="wa_harga">HARGA (RP)</label><input id="wa_harga" type="text" inputmode="numeric" autocomplete="off" placeholder="Kosong = tanpa harga" value="'+ribuan(p.harga_jual)+'"></div></div><p id="wa_info" style="font-size:12px;color:var(--muted);margin:12px 0 0"></p><div class="aksi-rinci wa-aksi"><button type="button" class="btn" id="wa_bagi" hidden>📤 Kirim Foto ke WhatsApp</button><button type="button" class="btn" id="wa_chat"'+(p.foto?' hidden':'')+'>💬 Kirim Tulisan ke WhatsApp</button><button type="button" class="btn o" id="wa_simpan" hidden>⬇ Simpan Gambar</button><button type="button" class="btn o" data-tutup>Tutup</button></div>');
   const g=k=>d.querySelector('#wa_'+k), hp=matchMedia('(pointer:coarse)').matches; let im=null, jpg=null, png=null, urut=0;
   const isi=()=>({nama:g('nama').value.trim()||namaUmum(p),harga:angka(g('harga').value)});
-  const tautan=/^[\w-]{10,100}$/.test(String(p.foto||''))?'https://lh3.googleusercontent.com/d/'+p.foto+'=w1000':'';
-  const pesan=pakaiTautan=>{const o=isi();return 'Informasi barang dari '+(S.nama||'Riyadh Meubel')+':\n\n*'+o.nama+'*\n'+(o.harga?'Harga: *'+R(o.harga)+'*':'Untuk harga, silakan tanyakan kepada kami.')+(pakaiTautan&&tautan?'\n\nLihat foto: '+tautan:'')+(S.alamat?'\n\n'+S.alamat:'')+(S.telp?'\n'+telpToko():'')};
+  const pesan=()=>{const o=isi();return 'Informasi barang dari '+(S.nama||'Riyadh Meubel')+':\n\n*'+o.nama+'*\n'+(o.harga?'Harga: *'+R(o.harga)+'*':'Untuk harga, silakan tanyakan kepada kami.')+(S.alamat?'\n\n'+S.alamat:'')+(S.telp?'\n'+telpToko():'')};   // hanya untuk barang tanpa foto
   const jadi=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
   const gambar=async()=>{
     if(!im) return; const n=++urut, o=isi(), c=gambarPromo(im,o.nama,o.harga), a=await jadi(c,'image/jpeg',.88), b=await jadi(c,'image/png'); if(n!==urut||!d.isConnected) return; jpg=a; png=b;
     g('pre').replaceChildren(c); g('simpan').hidden=false;
     let bisa=false; try{ bisa=hp&&!!navigator.canShare?.({files:[new File([jpg],'barang.jpg',{type:'image/jpeg'})]}); }catch(e){}
-    g('bagi').hidden=!bisa;
-    g('info').textContent=hp?'Pilih Kontak: WhatsApp terbuka dengan nama, harga, dan tautan foto. Kirim sebagai Gambar: kalau WhatsApp belum terlihat, ketuk Lainnya.':'Gambar disalin otomatis. Setelah chat terbuka, tekan Ctrl+V untuk menempelkannya, lalu kirim.';
+    g('bagi').hidden=!bisa; g('chat').hidden=hp; if(!hp) g('chat').textContent='💬 Salin Foto & Buka WhatsApp';
+    g('info').innerHTML=bisa?'Di menu yang muncul, pilih <b>WhatsApp</b>. Kalau belum terlihat, ketuk <b>Lainnya (•••)</b>. Lalu pilih kontaknya.':hp?'Browser ini tidak bisa membagikan foto. Tekan Simpan Gambar, lalu kirim dari galeri lewat WhatsApp.':'Setelah WhatsApp terbuka, pilih kontak, tekan <b>Ctrl+V</b>, lalu kirim.';
   };
   let tunda; ['nama','harga'].forEach(k=>g(k).oninput=()=>{ if(k==='harga') liveRibuan(g(k)); jpg=png=null; clearTimeout(tunda); tunda=setTimeout(gambar,250); });
-  g('bagi').onclick=async()=>{ if(!jpg) return toast('Gambar sedang disiapkan'); try{ await navigator.share({files:[new File([jpg],'barang.jpg',{type:'image/jpeg'})],text:pesan()}); }catch(e){ if(e.name!=='AbortError') alert('Tidak bisa membuka menu berbagi. Pakai Simpan Gambar, lalu kirim dari WhatsApp.'); } };
+  g('bagi').onclick=async()=>{ if(!jpg) return toast('Gambar sedang disiapkan'); try{ await navigator.share({files:[new File([jpg],'barang.jpg',{type:'image/jpeg'})]}); }catch(e){ if(e.name!=='AbortError') alert('Tidak bisa membuka menu berbagi. Pakai Simpan Gambar, lalu kirim dari WhatsApp.'); } };
   g('simpan').onclick=()=>{ if(!jpg) return toast('Gambar sedang disiapkan'); const a=document.createElement('a'); a.href=URL.createObjectURL(jpg); a.download=isi().nama.replace(/[^\w \-]/g,'').slice(0,50)+'.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
   g('chat').onclick=async()=>{
-    let disalin=false;   // tautan tanpa nomor: WhatsApp menampilkan daftar kontak
-    if(!hp&&png) try{ await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png':png})]),new Promise((_,g)=>setTimeout(g,2000))]); disalin=true; toast('Gambar disalin. Tekan Ctrl+V di chat'); }catch(e){ g('info').textContent='Gambar tidak bisa disalin otomatis. Pakai Simpan Gambar, lalu lampirkan di chat.'; }
-    const a=document.createElement('a'); a.href=(hp?'whatsapp://send?text=':'https://wa.me/?text=')+encodeURIComponent(pesan(!disalin)); if(!hp){a.target='_blank';a.rel='noopener'} document.body.appendChild(a); a.click(); a.remove();
+    let url=(hp?'whatsapp://send?text=':'https://wa.me/?text=')+encodeURIComponent(pesan());   // tanpa nomor: WhatsApp menampilkan daftar kontak
+    if(im){
+      if(!png) return toast('Gambar sedang disiapkan');
+      try{ await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png':png})]),new Promise((_,g)=>setTimeout(g,2000))]); }
+      catch(e){ g('info').textContent='Gambar tidak bisa disalin otomatis. Tekan Simpan Gambar, lalu lampirkan di chat WhatsApp.'; return; }
+      toast('Foto disalin. Pilih kontak lalu tekan Ctrl+V'); url='https://web.whatsapp.com/';
+    }
+    const a=document.createElement('a'); a.href=url; if(!hp){a.target='_blank';a.rel='noopener'}
+    document.body.appendChild(a); a.click(); a.remove();
   };
   document.activeElement?.blur();
-  if(p.foto) (async()=>{ try{ const b=await blobFoto(String(p.foto)); if(!b) throw 0; const i=new Image(), u=URL.createObjectURL(b); i.src=u; await i.decode(); im=i; await gambar(); URL.revokeObjectURL(u); }catch(e){ if(d.isConnected) g('pre').textContent='Foto belum bisa dimuat. Periksa internet, atau kirim tulisan saja.'; } })();
+  if(p.foto) (async()=>{ try{ const b=await blobFoto(String(p.foto)); if(!b) throw 0; const i=new Image(), u=URL.createObjectURL(b); i.src=u; await i.decode(); im=i; await gambar(); URL.revokeObjectURL(u); }catch(e){ if(d.isConnected){ g('pre').textContent='Foto belum bisa dimuat. Periksa internet, atau kirim tulisan saja.'; g('chat').hidden=false; } } })();
 }
 function lihatFoto(id){
   const p=DB.Produk.find(x=>x.id===id); if(!p) return;
