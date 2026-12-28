@@ -80,7 +80,10 @@ details.sjd>summary::before{content:'▸ ';color:var(--muted)}details.sjd[open]>
 .hamb{position:relative}.hamb.ada-tempo::after{content:'';position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:#ffd60a;border:2px solid #fff}
 .tempo{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:space-between;align-items:center;margin-top:10px}.tempo .btn{padding:7px 14px}
 .struk-lihat{width:min(100%,280px);background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:13px/1.5 monospace;color:#111}.struk-lihat div{display:flex;justify-content:space-between}.struk-lihat p{margin:10px 0 0;padding-top:8px;border-top:1px dashed #111;text-align:center;overflow-wrap:anywhere}
-.tp .jml td{font-weight:800;border-top:2px solid var(--ink);background:#faf6ee}.ket-lap{color:var(--muted);font-size:12px;margin:10px 0 0}
+.tp .jml td{font-weight:800;border-top:2px solid var(--ink);background:#faf6ee}.rek+.rek{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.rek{font-weight:400;white-space:nowrap}.rek small{display:block;color:var(--muted);font-size:12px;white-space:normal}.rek>div{display:flex;gap:8px;align-items:center}.rek .btn{padding:4px 10px;font-size:12px}
+.judul-rek{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:16px 0 10px}.kotak .aksi-rinci{margin-top:14px}.kisi.isi-rek{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.daftar-bank{margin-top:10px;border:1px solid var(--line);border-radius:10px;max-height:52vh;overflow-y:auto;background:#fff}.daftar-bank div{display:flex;gap:14px;padding:9px 12px;border-bottom:1px solid #f3eee6}.daftar-bank b{min-width:34px}.daftar-bank p{padding:12px;margin:0}
+.ket-lap{color:var(--muted);font-size:12px;margin:10px 0 0}
 .dok-pre{max-height:46vh;overflow:auto;background:#e4ded4;border:1px solid var(--line);border-radius:10px}
 .pesan{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.pesan aside{position:sticky;top:12px;margin:0}@media(max-width:1100px){.pesan{grid-template-columns:minmax(0,1fr)}.pesan aside{position:static}}.ket-ps{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:2px;white-space:normal}.ket-inp{display:block;width:100%;max-width:260px;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:13px;box-sizing:border-box}.pesan .tp select,.pesan .tp td>input{padding:7px;border:1px solid var(--line);border-radius:7px;background:#fff}.pesan .tp select+input{display:block;margin-top:6px}.lbl{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:700}.lbl.siap{background:#dff3e6;color:#17663b}.lbl.inden{background:#fdebc8;color:#7a4b00}.dipesan{display:block;font-size:11px;font-weight:700;color:#946f00;white-space:nowrap}.dari-pesanan{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff6dc;border:1px solid #f0d58c;border-radius:9px;padding:9px 12px;margin:10px 14px 0;font-size:12.5px}.dari-pesanan button,.tl{background:none;color:var(--wood);font-size:12px;font-weight:700}.tl.x{color:var(--red)}.baris-sb{border-top:1px solid var(--line);padding:12px 0}.baris-sb .kisi{margin-top:8px}
 /* Filter kasir & dropdown nama */
@@ -497,6 +500,7 @@ function normDB(){
   ['Produk','Penjualan','Pembelian','Pengeluaran','Pelanggan','Supplier','Pengiriman','Gudang','Pesanan'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
   ['Penjualan','Pembelian','Pengiriman','Pesanan'].forEach(k=>{ DB[k]=DB[k].map(x=>({...x,items:normItems(x.items),tgl:normTgl(x.tgl),...(typeof x.cicilan==='string'?{cicilan:normItems(x.cicilan)}:{})})); });
   DB.Pengeluaran=DB.Pengeluaran.map(x=>({...x,tgl:normTgl(x.tgl)}));
+  ['Pelanggan','Supplier'].forEach(k=>DB[k].forEach(x=>{ if(typeof x.rekening==='string') x.rekening=normItems(x.rekening); }));
 }
 normDB();
 let USERS=[];
@@ -1013,9 +1017,9 @@ function letakPilih(){
 function bukaPilih(i,semua){
   const jenis=i.dataset.pilih, q=semua?'':i.value.trim().toLowerCase(), nama=x=>String(x.nama||'').trim();
   if(!_pilih||_pilih.i!==i){ tutupPilih(); const k=document.createElement('div'); k.className='hasil-cari pilih-nama'; k.onmousedown=e=>e.preventDefault(); k.onclick=e=>{const b=e.target.closest('button');if(b)ambilPilih(b.dataset.n)}; (i.closest('dialog')||document.body).appendChild(k); _pilih={i,k}; }
-  const semuaNama=DB[jenis].filter(nama).sort((a,b)=>nama(a).localeCompare(nama(b),'id')), cocok=semuaNama.filter(x=>(nama(x)+' '+(x.telp||'')).toLowerCase().includes(q)), ada=semuaNama.some(x=>nama(x).toLowerCase()===i.value.trim().toLowerCase());
-  _pilih.n=-1; _pilih.k.innerHTML=cocok.slice(0,50).map(x=>'<button type="button" tabindex="-1" data-n="'+E(nama(x))+'"><span>'+E(nama(x))+'</span><small>'+E(x.telp||'')+'</small></button>').join('')+
-    (cocok.length>50?'<p>'+(cocok.length-50)+' nama lain. Ketik untuk mencari.</p>':!semuaNama.length?'<p>Belum ada data '+jenis.toLowerCase()+'. Ketik nama baru.</p>':q&&!ada?'<p>'+(cocok.length?'':'Tidak ditemukan. ')+'"'+E(i.value.trim())+'" akan menjadi '+jenis.toLowerCase()+' baru.</p>':'');
+  const bank=jenis==='Bank', semuaNama=bank?BANK:DB[jenis].filter(nama).sort((a,b)=>nama(a).localeCompare(nama(b),'id')), cocok=semuaNama.filter(x=>(nama(x)+' '+(x.telp||x.cari||'')).toLowerCase().includes(q)), ada=semuaNama.some(x=>nama(x).toLowerCase()===i.value.trim().toLowerCase());
+  _pilih.n=-1; _pilih.k.innerHTML=cocok.slice(0,bank?200:50).map(x=>'<button type="button" tabindex="-1" data-n="'+E(nama(x))+'"><span>'+E(nama(x))+'</span><small>'+E(x.telp||'')+'</small></button>').join('')+
+    (bank?(cocok.length?'':'<p>Tidak ada di daftar. "'+E(i.value.trim())+'" disimpan tanpa kode bank.</p>'):cocok.length>50?'<p>'+(cocok.length-50)+' nama lain. Ketik untuk mencari.</p>':!semuaNama.length?'<p>Belum ada data '+jenis.toLowerCase()+'. Ketik nama baru.</p>':q&&!ada?'<p>'+(cocok.length?'':'Tidak ditemukan. ')+'"'+E(i.value.trim())+'" akan menjadi '+jenis.toLowerCase()+' baru.</p>':'');
   letakPilih();
 }
 function ambilPilih(n){ const i=_pilih&&_pilih.i; if(!i) return; tutupPilih(); i.value=n; i.dispatchEvent(new Event('input',{bubbles:true})); tutupPilih(); i.dispatchEvent(new Event('change',{bubbles:true})); if(i.isConnected) i.blur(); }
@@ -1729,7 +1733,7 @@ P.faktur=()=>'<div class="card" id="kartuFaktur"><h3>Riwayat Pembelian</h3><div 
 const hargaBeliTxt=x=>x.total===undefined||x.total===''?'-':R(x.total);
 function barisFaktur(x,hutang){
   const q="'"+x.id+"'";
-  return '<tr><td class="nm">'+E(x.supplier||'-')+'<td data-l="No. Faktur">'+E(x.faktur||'-')+'<td data-l="Tanggal">'+E(sjTgl(x.tgl))+(hutang?'':'<td data-l="Barang">'+E((x.items||[]).slice(0,2).map(i=>i.nama+' ×'+i.qty+(+i.bss>0?' ('+teksBss(i)+')':'')).join(', '))+((x.items||[]).length>2?' +'+(x.items.length-2)+' lagi':''))+
+  return '<tr><td class="nm">'+E(x.supplier||'-')+(hutang?rekSupplier(x.supplier):'')+'<td data-l="No. Faktur">'+E(x.faktur||'-')+'<td data-l="Tanggal">'+E(sjTgl(x.tgl))+(hutang?'':'<td data-l="Barang">'+E((x.items||[]).slice(0,2).map(i=>i.nama+' ×'+i.qty+(+i.bss>0?' ('+teksBss(i)+')':'')).join(', '))+((x.items||[]).length>2?' +'+(x.items.length-2)+' lagi':''))+
     '<td class="uang" data-l="Total">'+hargaBeliTxt(x)+(hutang?'<td data-l="Jatuh Tempo">'+teksTempo(x):'<td data-l="Status">'+(belumLunas(x)?'<b style="color:var(--red)">Belum lunas</b>':x.status==='Lunas'?'<b style="color:var(--green)">Lunas</b>':'-'))+
     '<td class="aksi-tp"><div class="tbl"><button class="btn o" onclick="rincianBeli('+q+')">Rincian</button>'+(hutang&&bos()?'<button class="btn" onclick="ubahLunas('+q+')">Tandai Lunas</button>':'')+(bos()?'<button class="btn o" onclick="ubahBeli('+q+')">Ubah</button>':'')+(!hutang&&bos()?'<button class="btn x" onclick="delBeli('+q+')">Hapus</button>':'')+'</div></tr>';
 }
@@ -1827,7 +1831,7 @@ function rincianBeli(id){
   const x=DB.Pembelian.find(v=>v.id===id); if(!x) return;
   const B1=(l,v)=>v===undefined||v===''?'':'<tr><td style="color:var(--muted)">'+l+'<td>'+v+'</tr>', harga=x.total!==undefined&&x.total!=='';
   const d=document.createElement('dialog'), tutup=()=>{if(d.open)d.close();d.remove()}; d.className='kotak lihat-foto';
-  d.innerHTML='<h3>'+(x.faktur?'Faktur '+E(x.faktur):'Pembelian '+E(sjTgl(x.tgl)))+'</h3><table class="tp" style="display:table"><tbody style="display:table-row-group">'+B1('Supplier',E(x.supplier||'-'))+B1('Tanggal',E(sjTgl(x.tgl)))+B1('Pembayaran',x.status?E(x.status)+(x.status==='Lunas'&&x.tgl_lunas?' ('+E(sjTgl(x.tgl_lunas))+')':'')+(x.metode?' · '+E(x.metode):''):'')+(belumLunas(x)?B1('Jatuh tempo',teksTempo(x)):'')+'</table>'+
+  d.innerHTML='<h3>'+(x.faktur?'Faktur '+E(x.faktur):'Pembelian '+E(sjTgl(x.tgl)))+'</h3><table class="tp" style="display:table"><tbody style="display:table-row-group">'+B1('Supplier',E(x.supplier||'-'))+B1('Tanggal',E(sjTgl(x.tgl)))+B1('Pembayaran',x.status?E(x.status)+(x.status==='Lunas'&&x.tgl_lunas?' ('+E(sjTgl(x.tgl_lunas))+')':'')+(x.metode?' · '+E(x.metode):''):'')+(belumLunas(x)?B1('Jatuh tempo',teksTempo(x))+B1('Rekening',rekSupplier(x.supplier)):'')+'</table>'+
     '<div class="table-wrap" style="margin:10px 0"><table class="tp"><tr><th>Barang<th>Jumlah'+(harga?'<th>Harga<th>Subtotal':'')+'</tr>'+(x.items||[]).map(i=>'<tr><td class="nm">'+E(i.nama)+(i.lot>1?'<span class="lot">'+E(kodeLot(DB.Produk.find(p=>p.id===i.id)||{id:i.id},i.lot))+'</span>':'')+'<td>'+i.qty+(teksBss(i)?'<small style="display:block;color:var(--muted)">'+teksBss(i)+'</small>':'')+(harga?'<td class="uang">'+(bssPenuh(i)?'BSS':R(hargaFaktur(i)))+'<td class="uang">'+R(nilaiItem(i)):'')+'</tr>').join('')+'</table></div>'+
     (harga?'<p>'+(+x.potongan?'Potongan −'+R(x.potongan)+'<br>':'')+(+x.ongkir?'Ongkos kirim '+R(x.ongkir)+'<br>':'')+'Total <strong>'+R(x.total)+'</strong></p>':'')+'<div class="besar" id="isiFaktur" hidden></div>'+
     '<div class="aksi-rinci"><button type="button" class="btn" data-a="pdf">📤 Cetak / PDF / Bagikan</button>'+(bos()&&x.foto_faktur?'<button type="button" class="btn o" data-a="lihat">🧾 Lihat Foto Faktur</button>':'')+(bos()?'<button type="button" class="btn o" data-a="foto">📷 '+(x.foto_faktur?'Ganti':'Tambah')+' Foto Faktur</button>':'')+(bos()&&x.status?'<button type="button" class="btn o" data-a="lunas">'+(belumLunas(x)?'Tandai Lunas':'Batalkan Lunas')+'</button>':'')+'<button type="button" class="btn" data-a="tutup">Tutup</button></div>';
@@ -2785,7 +2789,7 @@ async function delUser(id){
 
 // Harga modal tidak boleh tertinggal di perangkat yang dipakai kasir/gudang
 function sensorLokal(d){
-  if(!window.CURRENT||bos()) return; const kasir=window.CURRENT.role==='kasir'; if(!kasir) d.Pesanan=[];
+  if(!window.CURRENT||bos()) return; const kasir=window.CURRENT.role==='kasir'; ['Supplier','Pelanggan'].forEach(k=>{ if(!bolehRek(k)) (d[k]||[]).forEach(x=>delete x.rekening); }); if(!kasir) d.Pesanan=[];
   (d.Produk||[]).forEach(p=>{delete p.harga_beli;delete p.harga_sampai;if(kasir)delete p.jual_kode;else delete p.harga_jual});
   ['Penjualan','Pembelian'].forEach(k=>(d[k]||[]).forEach(x=>{if(k==='Pembelian')['total','potongan','ongkir','foto_faktur'].forEach(z=>delete x[z]);(Array.isArray(x.items)?x.items:[]).forEach(i=>{delete i.modal;if(k==='Pembelian'){delete i.harga;delete i.lama;delete i.br}})}));
 }
@@ -3155,6 +3159,34 @@ function canonNama(kind,nama){
   const f=DB[kind].find(x=>String(x.nama).toLowerCase()===nama.toLowerCase());
   return f?String(f.nama):nama;
 }
+const BANK=`002 BRI|bank rakyat indonesia brimo;008 Bank Mandiri|livin;009 BNI|bank negara indonesia wondr;011 Bank Danamon|;013 PermataBank|bank permata;014 BCA|bank central asia;016 Maybank Indonesia|bii;019 Panin Bank|bank panin;022 CIMB Niaga|octo;023 UOB Indonesia|tmrw;028 OCBC Indonesia|ocbc nisp;031 Citibank|;032 JPMorgan Chase Bank|jp morgan;033 Bank of America|;036 China Construction Bank Indonesia|ccb;037 Bank Artha Graha Internasional|;042 MUFG Bank|;046 DBS Indonesia|digibank;047 Bank Resona Perdania|;048 Bank Mizuho Indonesia|;050 Standard Chartered Bank|;054 Bank Capital Indonesia|;057 BNP Paribas Indonesia|;061 Bank ANZ Indonesia|;067 Deutsche Bank|;069 Bank of China|;076 Bank Bumi Arta|;087 HSBC Indonesia|;095 Bank JTrust Indonesia|j trust;097 Bank Mayapada|;110 Bank BJB|jabar banten jawa barat;111 Bank Jakarta|bank dki;112 Bank BPD DIY|yogyakarta jogja;113 Bank Jateng|jawa tengah;114 Bank Jatim|jawa timur;115 Bank Jambi|;116 Bank Aceh Syariah|;117 Bank Sumut|sumatera utara;118 Bank Nagari|sumbar sumatera barat;119 BRK Syariah|bank riau kepri;120 Bank Sumsel Babel|sumatera selatan bangka belitung;121 Bank Lampung|;122 Bank Kalsel|kalimantan selatan;123 Bank Kalbar|kalimantan barat;124 Bank Kaltimtara|kalimantan timur utara;125 Bank Kalteng|kalimantan tengah;126 Bank Sulselbar|sulawesi selatan barat;127 Bank SulutGo|sulawesi utara gorontalo;128 Bank NTB Syariah|nusa tenggara barat;129 Bank BPD Bali|;130 Bank NTT|nusa tenggara timur;131 Bank Maluku Malut|;132 Bank Papua|;133 Bank Bengkulu|;134 Bank Sulteng|sulawesi tengah;135 Bank Sultra|sulawesi tenggara;137 Bank Banten|;146 Bank of India Indonesia|swadesi;147 Bank Muamalat|;151 Bank Mestika|;152 Bank Shinhan Indonesia|;153 Bank Sinarmas|;157 Bank Maspion|kasikorn kbank;161 Bank Ganesha|;164 ICBC Indonesia|;167 QNB Indonesia|;200 BTN|bank tabungan negara;212 Bank Woori Saudara|;213 Bank SMBC Indonesia|btpn jenius;405 Bank Syariah Nasional (BSN)|btn syariah victoria syariah;425 BJB Syariah|;426 Bank Mega|;441 KB Bank|bukopin;451 Bank Syariah Indonesia (BSI)|bris mandiri syariah bni syariah bri syariah;459 Krom Bank|bank bisnis;472 Bank Saqu|jasa jakarta;484 KEB Hana Bank|line bank;485 Bank MNC Internasional|motion;490 Bank Neo Commerce|bnc;494 Bank Raya|bri agro;498 SBI Indonesia|;501 BCA Digital (blu)|;503 Bank Nobu|nationalnobu;506 Bank Mega Syariah|;513 Bank Ina Perdana|;517 Panin Dubai Syariah|;521 KB Bank Syariah|bukopin syariah;523 Bank Sahabat Sampoerna|;526 Bank Oke Indonesia|ok bank;531 Bank Amar|;535 SeaBank|shopee;536 BCA Syariah|;542 Bank Jago|gopay;547 BTPN Syariah|;548 Bank MAS (Multiarta Sentosa)|;553 Hibank|bank mayora;555 Bank Index Selindo|;562 Superbank|bank fama;564 Bank Mandiri Taspen|mantap;566 Bank Victoria International|;567 Allo Bank|harda;945 Bank IBK Indonesia|;947 Bank Aladin Syariah|;949 CTBC Indonesia|`.split(';').map(b=>{const [a,c]=b.split('|');return {kode:a.slice(0,3),bank:a.slice(4),nama:a.slice(0,3)+' - '+a.slice(4),cari:c}});
+// Rekening tersimpan sebagai [{kode,bank,no,an}] di data pelanggan/supplier. Rekening supplier hanya untuk pemilik.
+const bolehRek=kind=>bos()||(kind==='Pelanggan'&&window.CURRENT.role==='kasir');
+const daftarRek=x=>x&&Array.isArray(x.rekening)?x.rekening:[];
+const namaBank=r=>(r.kode?r.kode+' - ':'')+(r.bank||'');
+function cariBank(t){ t=String(t||'').trim(); const q=t.toLowerCase(), b=BANK.find(b=>[b.nama,b.bank,b.kode].some(v=>v.toLowerCase()===q)); return b?{kode:b.kode,bank:b.bank}:{kode:'',bank:t}; }
+function bacaRek(bank,no,an){   // null = baris kosong, teks = pesan salah
+  bank=bank.trim(); an=an.trim(); no=no.trim(); if(!bank&&!no&&!an) return null;
+  const n=no.replace(/[\s.\-]/g,'');
+  if(!bank) return 'Pilih nama bank untuk rekening '+(no||an);
+  if(!no) return 'Isi nomor rekening '+bank;
+  if(!/^\d{5,20}$/.test(n)) return 'Nomor rekening "'+no+'" tidak benar. Isi angka saja, 5 sampai 20 angka.';
+  return {...cariBank(bank),no:n,an};
+}
+async function salinTeks(t){
+  let ok=false; try{ await navigator.clipboard.writeText(t); ok=true; }catch(e){ const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;opacity:0'; (document.querySelector('dialog[open]')||document.body).appendChild(a); a.select(); try{ok=document.execCommand('copy')}catch(e2){} a.remove(); }
+  toast(ok?'Nomor '+t+' disalin':'Tidak bisa menyalin, tekan lama pada nomornya');
+}
+const rekHTML=x=>daftarRek(x).map(r=>'<div class="rek"><small>'+E(namaBank(r))+'</small><div><b>'+E(r.no)+'</b><button type="button" class="btn o" onclick="salinTeks(\''+E(r.no)+'\')">Salin</button></div>'+(r.an?'<small>a.n. '+E(r.an)+'</small>':'')+'</div>').join('');
+const rekSupplier=nama=>{ const n=String(nama||'').trim().toLowerCase(); return bos()&&n?rekHTML(DB.Supplier.find(s=>String(s.nama).trim().toLowerCase()===n)):''; };
+const barisRek=(r={})=>'<div class="kisi isi-rek"><div class="sjf"><label>BANK</label><input data-pilih="Bank" data-r="bank" autocomplete="off" placeholder="Ketik nama atau kode bank" value="'+E(r.bank?namaBank(r):'')+'"></div><div class="sjf"><label>NOMOR REKENING</label><input data-r="no" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1234567890" value="'+E(r.no||'')+'"></div><div class="sjf"><label>ATAS NAMA</label><input data-r="an" autocomplete="off" placeholder="Nama pemilik rekening" value="'+E(r.an||'')+'"></div>';
+function ambilRek(akar){ const hasil=[]; for(const b of akar.querySelectorAll('.isi-rek')){ const g=k=>b.querySelector('[data-r='+k+']').value, r=bacaRek(g('bank'),g('no'),g('an')); if(typeof r==='string'){ alert(r); return null; } if(r&&!hasil.some(h=>h.no===r.no&&h.bank===r.bank)) hasil.push(r); } return hasil; }
+const rekSiap=async()=>{ if(await serverSiap(8)) return true; alert('Rekening belum bisa disimpan. Periksa koneksi internet, dan pastikan Code.gs terbaru sudah dipasang lewat New version.'); return false; };
+function daftarBank(){
+  const d=kotakDialog('<h3>Daftar Kode Bank</h3><div class="sjf"><input id="db_q" type="search" autocomplete="off" placeholder="Cari nama atau kode bank..." aria-label="Cari bank"></div><div class="daftar-bank" id="db_isi"></div><p class="ket-lap">'+BANK.length+' bank. Dompet digital (GoPay, OVO, DANA) tidak punya kode bank. Selalu cocokkan nama penerima di layar sebelum transfer.</p><div class="aksi-rinci"><button type="button" class="btn" data-tutup>Tutup</button></div>');
+  const q=d.querySelector('#db_q'), isi=()=>{ const k=q.value.trim().toLowerCase(); d.querySelector('#db_isi').innerHTML=BANK.filter(b=>(b.nama+' '+b.cari).toLowerCase().includes(k)).map(b=>'<div><b>'+b.kode+'</b><span>'+E(b.bank)+'</span></div>').join('')||'<p>Bank tidak ditemukan.</p>'; };
+  q.oninput=isi; isi();
+}
 function ensureMitra(kind,nama){
   nama=String(nama||'').trim();
   if(!nama||nama==='-'||nama.toLowerCase()==='umum') return;
@@ -3172,39 +3204,50 @@ function filterRows(inp){
   inp.closest('.card').querySelectorAll('tr[data-r]').forEach(tr=>{tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none'});
 }
 function mitraPage(kind){
-  const pl=kind==='Pelanggan', pre=pl?'pl':'sp', label=pl?'pelanggan':'supplier';
+  const pl=kind==='Pelanggan', pre=pl?'pl':'sp', label=pl?'pelanggan':'supplier', rek=bolehRek(kind);
   const rows=DB[kind].slice().sort((a,b)=>String(a.nama).localeCompare(String(b.nama))).map(x=>{
     const st=mitraStats(kind,x.nama);
-    return '<tr data-r><td>'+E(x.nama)+'<td>'+E(x.telp||'')+'<td>'+E(x.alamat||'')+'<td>'+st.n+'<td class="right">'+R(st.total)+
+    return '<tr data-r><td>'+E(x.nama)+'<td>'+E(x.telp||'')+'<td>'+E(x.alamat||'')+(rek?'<td>'+(rekHTML(x)||'-'):'')+'<td>'+st.n+'<td class="right">'+R(st.total)+
       '<td><button class="btn o" onclick="editMitra(\''+kind+'\',\''+x.id+'\')">Ubah</button> '+((kind==='Pelanggan'&&window.CURRENT.role==='kasir')?'':'<button class="btn x" onclick="delMitra(\''+kind+'\',\''+x.id+'\')">Hapus</button>')+'</tr>';
-  }).join('')||'<tr><td colspan="6" style="color:var(--muted)">Belum ada data '+label+'.</td></tr>';
-  return '<div class="card"><h3>Tambah '+(pl?'Pelanggan':'Supplier')+'</h3><div class="row"><input id="'+pre+'n" placeholder="Nama '+label+'"><input id="'+pre+'t" placeholder="Telepon / WhatsApp"><input id="'+pre+'a" placeholder="Alamat"></div><button class="btn" onclick="addMitra(\''+kind+'\')">Simpan</button></div>'+
-    '<div class="card"><div class="row" style="margin-bottom:10px"><input placeholder="Cari '+label+'..." oninput="filterRows(this)"></div><div class="table-wrap"><table><tr><th>Nama<th>Telepon<th>Alamat<th>'+(pl?'Transaksi':'Pembelian')+'<th class="right">Total<th></tr>'+rows+'</table></div></div>';
+  }).join('')||'<tr><td colspan="7" style="color:var(--muted)">Belum ada data '+label+'.</td></tr>';
+  return '<div class="card"><h3>Tambah '+(pl?'Pelanggan':'Supplier')+'</h3><div class="kisi" style="margin-bottom:12px"><div class="sjf"><label for="'+pre+'n">NAMA</label><input id="'+pre+'n" autocomplete="off" placeholder="Nama '+label+'"></div><div class="sjf"><label for="'+pre+'t">TELEPON / WHATSAPP</label><input id="'+pre+'t" autocomplete="off" placeholder="08xx..."></div><div class="sjf"><label for="'+pre+'a">ALAMAT</label><input id="'+pre+'a" autocomplete="off" placeholder="Alamat"></div></div>'+(rek?'<div id="'+pre+'rek"><div class="judul-rek"><b>Rekening Bank <small style="font-weight:400;color:var(--muted)">(boleh dikosongkan)</small></b><button type="button" class="btn o" onclick="daftarBank()">Daftar Kode Bank</button></div>'+barisRek()+'</div></div>':'')+'<button class="btn" onclick="addMitra(\''+kind+'\')">Simpan</button></div>'+
+    '<div class="card"><div class="sjf" style="margin-bottom:10px"><input type="search" aria-label="Cari '+label+'" placeholder="Cari '+label+'..." oninput="filterRows(this)"></div><div class="table-wrap"><table><tr><th>Nama<th>Telepon<th>Alamat'+(rek?'<th>Rekening':'')+'<th>'+(pl?'Transaksi':'Pembelian')+'<th class="right">Total<th></tr>'+rows+'</table></div></div>';
 }
 P.pelanggan=()=>mitraPage('Pelanggan');
 P.supplier=()=>mitraPage('Supplier');
 function mitraGo(kind){go(kind==='Pelanggan'?'pelanggan':'supplier')}
-function addMitra(kind){
+async function addMitra(kind){
   const pre=kind==='Pelanggan'?'pl':'sp', g=i=>document.getElementById(pre+i).value.trim();
   const nama=g('n'); if(!nama) return alert('Nama wajib diisi');
   if(DB[kind].some(x=>String(x.nama).toLowerCase()===nama.toLowerCase())) return alert('Nama sudah ada');
-  DB[kind].push({id:uid(),nama:nama,telp:g('t'),alamat:g('a')});
+  const kr=document.getElementById(pre+'rek'), rk=kr?ambilRek(kr):[]; if(!rk) return; const m={id:uid(),nama:nama,telp:g('t'),alamat:g('a')}; if(rk.length){ if(!await rekSiap()||DB[kind].some(x=>String(x.nama).toLowerCase()===nama.toLowerCase())) return; m.rekening=rk; }
+  DB[kind].push(m);
   sync(kind); toast(kind+' ditambahkan'); mitraGo(kind);
 }
-async function editMitra(kind,id){
-  const x=DB[kind].find(v=>v.id===id); if(!x) return;
-  const n=await isi('Nama',x.nama); if(n===null) return;
-  const t=await isi('Telepon',x.telp||''); if(t===null) return;
-  const a=await isi('Alamat',x.alamat||''); if(a===null) return;
-  const nama=n.trim(); if(!nama) return alert('Nama wajib diisi');
-  if(DB[kind].some(v=>v.id!==id&&String(v.nama).toLowerCase()===nama.toLowerCase())) return alert('Nama sudah dipakai');
-  const old=String(x.nama); x.nama=nama; x.telp=t.trim(); x.alamat=a.trim();
-  if(old!==nama){
-    const pl=kind==='Pelanggan', src=pl?'Penjualan':'Pembelian', f=pl?'pelanggan':'supplier';
-    let ch=false; DB[src].forEach(r=>{ if(String(r[f]||'').toLowerCase()===old.toLowerCase()){r[f]=nama;ch=true} });
-    if(ch) sync(src);
+function editMitra(kind,id){
+  const x=DB[kind].find(v=>v.id===id); if(!x) return; const rek=bolehRek(kind), hapus='<button type="button" class="btn x" data-hapus-rek>Hapus Rekening</button></div>';
+  const F=(k,l,v,c)=>'<div class="sjf'+(c||'')+'"><label for="em_'+k+'">'+l+'</label><input id="em_'+k+'" autocomplete="off" value="'+E(v||'')+'"></div>';
+  const d=kotakDialog('<form method="dialog"><h3>Ubah '+kind+'</h3><div class="kisi">'+F('nama','NAMA',x.nama)+F('telp','TELEPON / WHATSAPP',x.telp)+F('alamat','ALAMAT',x.alamat,' lebar')+'</div>'+
+    (rek?'<div class="judul-rek"><b>Rekening Bank</b><button type="button" class="btn o" onclick="daftarBank()">Daftar Kode Bank</button></div><div id="em_rek">'+(daftarRek(x).length?daftarRek(x):[{}]).map(r=>barisRek(r)+hapus).join('')+'</div><button type="button" class="btn o" id="em_tambah">+ Tambah Rekening</button>':'')+
+    '<div class="aksi-rinci"><button type="button" class="btn o" data-tutup>Batal</button><button class="btn" id="em_simpan">Simpan</button></div></form>');
+  const g=k=>d.querySelector('#em_'+k);
+  if(rek){
+    g('tambah').onclick=()=>{ g('rek').insertAdjacentHTML('beforeend',barisRek()+hapus); g('rek').lastElementChild.querySelector('input').focus(); };
+    g('rek').onclick=async e=>{ const b=e.target.closest('[data-hapus-rek]'); if(!b) return; const k=b.closest('.isi-rek'), v=n=>k.querySelector('[data-r='+n+']').value.trim(); if((v('no')||v('bank'))&&!await tanya('Hapus rekening '+[v('bank'),v('no')].filter(Boolean).join(' ')+'?\nBaru benar-benar terhapus setelah tombol Simpan ditekan.')) return; k.remove(); };
   }
-  sync(kind); mitraGo(kind);
+  d.querySelector('form').onsubmit=async e=>{
+    e.preventDefault(); const nama=g('nama').value.trim(); if(!nama) return alert('Nama wajib diisi');
+    if(DB[kind].some(v=>v.id!==id&&String(v.nama).toLowerCase()===nama.toLowerCase())) return alert('Nama sudah dipakai');
+    const rk=rek?ambilRek(g('rek')):[]; if(!rk) return;
+    const beda=rek&&JSON.stringify(rk)!==JSON.stringify(daftarRek(x)); if(beda&&!await rekSiap()) return;
+    const r=DB[kind].find(v=>v.id===id); if(!r) return d.tutup(); const old=String(r.nama); r.nama=nama; r.telp=g('telp').value.trim(); r.alamat=g('alamat').value.trim(); if(beda) r.rekening=rk;
+    if(old!==nama){
+      const pl=kind==='Pelanggan', src=pl?'Penjualan':'Pembelian', f=pl?'pelanggan':'supplier';
+      let ch=false; DB[src].forEach(t=>{ if(String(t[f]||'').toLowerCase()===old.toLowerCase()){t[f]=nama;ch=true} });
+      if(ch) sync(src);
+    }
+    sync(kind); d.tutup(); mitraGo(kind); toast(kind+' diperbarui');
+  };
 }
 async function delMitra(kind,id){
   if(kind==='Pelanggan'&&window.CURRENT.role==='kasir') return alert('Kasir tidak boleh menghapus pelanggan.');
