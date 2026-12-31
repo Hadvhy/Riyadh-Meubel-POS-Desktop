@@ -101,6 +101,8 @@ body.cek>:not(#cek){display:none!important}#cek{min-height:100vh;padding:24px 16
 .kosong-beli{text-align:center;padding:34px 12px 22px;color:var(--muted)}.kosong-beli div{font-size:34px}.kosong-beli b{color:var(--ink)}.kosong-beli p{margin:6px 0 0;font-size:13px}.bagi-biaya{margin-top:14px;border:1px dashed #d9cdbb;border-radius:12px;padding:12px 14px}.bagi-biaya summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--wood)}.bagi-biaya .isian{margin-top:12px}.bagi-biaya .ket-lap{margin:10px 0 0}
 .ringkas{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.ringkas>div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13.5px}.ringkas span{color:#6d655c}.ringkas .besar{font-size:15px;align-items:baseline}.ringkas .besar b{font-size:21px;color:#68482d}.ringkas .garis{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px}.beli-baru .utama{width:100%;padding:14px;margin-top:8px;font-size:15px}
 @media(max-width:1180px){.layout.beli-baru{grid-template-columns:minmax(0,1fr)}.beli-baru aside{position:static}}@media(max-width:520px){.beli-baru .isian{grid-template-columns:1fr 1fr}.item-beli .isian>:nth-child(3){grid-column:1/-1}.bagi-biaya .isian .btn{grid-column:1/-1}.beli-baru .sup{grid-column:1/-1}}
+#pilihBeli:not(:empty){margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}#pilihBeli .atas{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px}#pilihBeli .atas .btn{padding:6px 12px;font-size:12px}#pilihBeli .isi{max-height:300px;overflow-y:auto}#pilihBeli .isi p{margin:8px 0;color:var(--muted);font-size:13px}#pilihBeli .isi button{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:12px;align-items:center;width:100%;text-align:left;background:none;border-bottom:1px solid #f3eee6;padding:9px 4px;font-size:13.5px;color:var(--ink)}#pilihBeli .isi button:hover{background:#f8f3ea}#pilihBeli .isi span{overflow-wrap:anywhere}#pilihBeli .isi small{color:var(--muted)}#pilihBeli .isi i{font-style:normal;font-weight:700;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--navy);color:#fff}#pilihBeli .ada i{background:#23785b}
+.kepala-item button.cart-thumb{padding:0;cursor:pointer}.kepala-item .tf{display:block;background:none;color:var(--wood);font-size:12px;font-weight:600;padding:5px 8px 5px 0}
 .ket-lap{color:var(--muted);font-size:12px;margin:10px 0 0}
 .dok-pre{max-height:46vh;overflow:auto;background:#e4ded4;border:1px solid var(--line);border-radius:10px}
 .pesan{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.pesan aside{position:sticky;top:12px;margin:0}@media(max-width:1100px){.pesan{grid-template-columns:minmax(0,1fr)}.pesan aside{position:static}}.ket-ps{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:2px;white-space:normal}.ket-inp{display:block;width:100%;max-width:260px;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:13px;box-sizing:border-box}.pesan .tp select,.pesan .tp td>input{padding:7px;border:1px solid var(--line);border-radius:7px;background:#fff}.pesan .tp select+input{display:block;margin-top:6px}.lbl{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:700}.lbl.siap{background:#dff3e6;color:#17663b}.lbl.inden{background:#fdebc8;color:#7a4b00}.dipesan{display:block;font-size:11px;font-weight:700;color:#946f00;white-space:nowrap}.dari-pesanan{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff6dc;border:1px solid #f0d58c;border-radius:9px;padding:9px 12px;margin:10px 14px 0;font-size:12.5px}.dari-pesanan button,.tl{background:none;color:var(--wood);font-size:12px;font-weight:700}.tl.x{color:var(--red)}.baris-sb{border-top:1px solid var(--line);padding:12px 0}.baris-sb .kisi{margin-top:8px}
@@ -1811,7 +1813,28 @@ function bagikanBeli(id){ const x=DB.Pembelian.find(v=>v.id===id); if(!x) return
 
 // Pilih produk dengan mengetik: daftar baru muncul setelah ada huruf yang diketik (maks. 20 hasil)
 let cariPilih=0;
+// Pilih barang lewat kategori / merk: daftarnya tetap terbuka supaya bisa menambah beberapa barang sekaligus
+let bKat='',bMrk='',bHal=1;
+function saringBeli(){
+  const semua=DB.Produk.filter(p=>!p.bss_dari); if(bKat&&!semua.some(p=>kunciFilter(p.kategori)===bKat)) bKat='';
+  const sekat=semua.filter(p=>!bKat||kunciFilter(p.kategori)===bKat); if(bMrk&&!sekat.some(p=>kunciFilter(p.merk)===bMrk)) bMrk='';   // merk mengikuti kategori
+  return {semua,sekat,list:urutStok(sekat.filter(p=>(!bMrk||kunciFilter(p.merk)===bMrk)&&cocokCari(p,document.getElementById('cariBeli')?.value||'')))};
+}
+function isiFilterBeli(){
+  const {semua,sekat}=saringBeli(), P=(id,l,v,o,k)=>'<div class="sjf"><label for="'+id+'">'+l+'</label><select id="'+id+'" class="'+(v?'aktif':'')+'" onchange="setFilterBeli(\''+k+'\',this.value)">'+o+'</select></div>';
+  return P('beliKat','KATEGORI',bKat,opsiFilter(semua,'kategori',bKat,'Semua kategori'),'kat')+P('beliMrk','MERK',bMrk,opsiFilter(sekat,'merk',bMrk,'Semua merk'),'mrk');
+}
+function setFilterBeli(k,v){ if(k==='kat') bKat=v; else bMrk=v; bHal=1; const f=document.getElementById('filterBeli'); if(f) f.innerHTML=isiFilterBeli(); cariBeli(''); gambarPilihBeli(); }
+function tutupFilterBeli(){ bKat=bMrk=''; document.getElementById('cariBeli').value=''; setFilterBeli('kat',''); }
+function halPilihBeli(n){ bHal=n; gambarPilihBeli(); const k=document.querySelector('#pilihBeli .isi'); if(k) k.scrollTop=0; }
+function gambarPilihBeli(){
+  const k=document.getElementById('pilihBeli'); if(!k) return; if(!bKat&&!bMrk){ k.innerHTML=''; return; }
+  const {list}=saringBeli(), o=potongHal(list,bHal), ada=new Set(B.map(i=>i.id)), y=k.querySelector('.isi')?.scrollTop||0; bHal=o.hal;
+  k.innerHTML='<div class="atas"><b>'+angkaId(list.length)+' barang</b><button type="button" class="btn o" onclick="tutupFilterBeli()">Tutup daftar</button></div><div class="isi">'+(o.isi.map(p=>'<button type="button" class="'+(ada.has(p.id)?'ada':'')+'" onclick="pilihBeli(\''+p.id+'\')"><span>'+E(namaBarang(p))+'</span><small>Stok '+(+p.stok||0)+'</small><i>'+(ada.has(p.id)?'✓':'+')+'</i></button>').join('')||'<p>Barang tidak ditemukan.</p>')+'</div>'+tombolHal(list.length,o,'halPilihBeli');
+  k.querySelector('.isi').scrollTop=y;
+}
 function cariBeli(q){
+  if(bKat||bMrk){ const h=document.getElementById('hasilBeli'); h.hidden=true; h.innerHTML=''; bHal=1; return gambarPilihBeli(); }
   const k=document.getElementById('hasilBeli'); q=q.trim(); cariPilih=0;
   if(!q){ k.hidden=true; k.innerHTML=''; return; }
   const semua=DB.Produk.filter(p=>!p.bss_dari&&cocokCari(p,q)), ada=new Set(B.map(i=>i.id));
@@ -1822,7 +1845,7 @@ function cariBeli(q){
 function tombolCari(e){
   const b=[...document.querySelectorAll('#hasilBeli button')];
   if(e.key==='Escape'){ e.stopPropagation(); e.target.value=''; cariBeli(''); return; }
-  if(e.key==='Enter'){ e.preventDefault(); b[cariPilih]?.click(); return; }
+  if(e.key==='Enter'){ e.preventDefault(); (bKat||bMrk?e.target.value.trim()&&document.querySelector('#pilihBeli .isi button'):b[cariPilih])?.click?.(); return; }
   if(!b.length||(e.key!=='ArrowDown'&&e.key!=='ArrowUp')) return;
   e.preventDefault(); b[cariPilih]?.classList.remove('pilih');
   cariPilih=(cariPilih+(e.key==='ArrowDown'?1:-1)+b.length)%b.length;
@@ -2041,7 +2064,7 @@ const totalBeli=()=>{ const sub=sum(B,i=>(+i.qty||0)*(+i.sampai||0)), biaya=k=>s
 const teksTotalBeli=()=>{ const t=totalBeli(), L=(a,b,c)=>'<div class="'+(c||'')+'"><span>'+a+'</span><b>'+b+'</b></div>'; return L('Barang',t.unit+' unit'+(t.bss?' + '+t.bss+' BSS':''))+L('Harga supplier',R(t.sub))+(+V.potongan?L('Potongan','−'+R(V.potongan)):'')+(+V.ongkir?L('Ongkir di faktur',R(V.ongkir)):'')+L('Tagihan supplier',R(t.total),'besar')+(t.ongkir||t.bongkar?L('Ongkir',R(t.ongkir),'garis')+L('Bongkar',R(t.bongkar))+L('Total modal barang',R(t.sub+t.ongkir+t.bongkar),'jml-modal'):''); };
 function gambarTotalBeli(){ const k=document.getElementById('totalBeli'); if(k) k.innerHTML=teksTotalBeli(); const u=document.getElementById('bagiKet'); if(u) u.innerHTML=ketBagi(); }
 async function hapusBarisBeli(n){ const i=B[n]; if(!await tanya('Hapus "'+i.nama+'" dari daftar pembelian ini?')) return; if(B[n]===i){ B.splice(n,1); gambarBeli(); } }
-function gambarBeli(){ const k=document.getElementById('isiBeli'); if(!k) return; k.innerHTML=isiBeli(); gambarTotalBeli(); saranBeli(); }
+function gambarBeli(){ const k=document.getElementById('isiBeli'); if(!k) return; k.innerHTML=isiBeli(); gambarTotalBeli(); saranBeli(); gambarPilihBeli(); }
 function setB(n,k,el){ const i=B[n]; if(!i) return; if(k==='qty'||k==='bss') i[k]=+el.value||0; else{ liveRibuan(el); i[k]=angka(el.value); } i.harga=modalB(i); segarBaris(n); }
 function langkahB(n,k,a){ const i=B[n], el=document.getElementById('b_'+k+n); if(!i||!el) return; i[k]=Math.max(0,(+i[k]||0)+a); el.value=i[k]||(k==='bss'?'':0); segarBaris(n); }
 function segarBaris(n){ const k=document.getElementById('bh'+n); if(k) k.innerHTML=hasilBaris(B[n]); gambarTotalBeli(); }
@@ -2049,10 +2072,27 @@ function hasilBaris(i){
   const p=DB.Produk.find(x=>x.id===i.id), dulu=bos()&&!V.id?+(p&&p.harga_beli)||0:0, m=modalB(i), q=+i.qty||0;
   return '<div><small>Harga modal per unit</small><strong>'+(q?R(m):'BSS, tanpa modal')+'</strong>'+(q&&(+i.ongkir||+i.bongkar)?'<small>'+[i.sampai,i.ongkir,i.bongkar].filter(v=>+v).map(v=>ribuan(v)).join(' + ')+'</small>':'')+(q&&m&&dulu&&dulu!==m?'<small class="'+(m>dulu?'naik':'turun')+'">'+(m>dulu?'▲ naik ':'▼ turun ')+R(Math.abs(m-dulu))+' dari modal sebelumnya</small>':'')+'</div><div class="kanan"><small>Tagihan</small><b>'+R(q*(+i.sampai||0))+'</b></div>'+(+i.bss>0?'<p>'+i.bss+' unit '+(i.tetap?'yang sudah ada di stok ':'')+'menjadi barang BSS tanpa modal</p>':'');
 }
+// Foto produk langsung dari form pembelian; tersimpan ke Data Produk
+const FOTO_KIRIM=new Set(), fotoIdB=id=>(indukBss(DB.Produk.find(x=>x.id===id))||{}).id||id;
+const tombolFotoB=id=>{ const p=DB.Produk.find(x=>x.id===fotoIdB(id)); return FOTO_KIRIM.has(fotoIdB(id))?'Mengunggah foto...':p&&p.foto?'📷 Ganti foto':'📷 Tambah foto'; };
+function segarkanFotoB(){   // hanya bagian foto, supaya isian yang sedang diketik tidak terganggu
+  document.querySelectorAll('#isiBeli [data-fb]').forEach(k=>{ const id=k.dataset.fb, kirim=FOTO_KIRIM.has(fotoIdB(id)); k.querySelector('.cart-thumb').innerHTML=gambarBarang(id,'📷'); const t=k.querySelector('.tf'); t.textContent=tombolFotoB(id); t.disabled=kirim; });
+}
+function ketukFotoB(id){ const p=DB.Produk.find(x=>x.id===fotoIdB(id)); return p&&p.foto?lihatFoto(id):fotoBarangB(id); }
+async function fotoBarangB(id){
+  const pid=fotoIdB(id); if(FOTO_KIRIM.has(pid)) return; if(!DB.Produk.some(x=>x.id===pid)) return alert('Produk ini sudah dihapus');
+  const f=await ambilFoto(); if(!f||FOTO_KIRIM.has(pid)) return;
+  FOTO_KIRIM.add(pid); segarkanFotoB();
+  try{
+    const baru=await kirimFoto(await kecilkanFoto(f),(DB.Produk.find(x=>x.id===pid)||{}).nama||''), r=DB.Produk.find(x=>x.id===pid);
+    if(!r){ buangFoto(baru); throw new Error('Produk ini sudah dihapus'); }
+    const lama=r.foto; r.foto=baru; FOTO_KIRIM.delete(pid); segarkanFotoB(); toast('Foto produk tersimpan'); await sync('Produk'); if(lama&&!OUT.length) buangFoto(lama);
+  }catch(e){ FOTO_KIRIM.delete(pid); segarkanFotoB(); alert(e.message); }
+}
 function isiBeli(){
   if(!B.length) return '<div class="kosong-beli"><div>📦</div><b>Belum ada barang</b><p>Ketik nama barang di atas, lalu pilih dari daftar.</p></div>';
   const J=(n,k,l,v,ph)=>'<div class="sjf"><label for="b_'+k+n+'">'+l+'</label><div class="langkah"><button type="button" aria-label="Kurangi" onclick="langkahB('+n+',\''+k+'\',-1)">−</button><input id="b_'+k+n+'" type="number" inputmode="numeric" min="0" placeholder="0" value="'+v+'" oninput="setB('+n+',\''+k+'\',this)"><button type="button" aria-label="Tambah" onclick="langkahB('+n+',\''+k+'\',1)">+</button></div></div>', U=(n,k,l,v)=>'<div class="sjf"><label for="b_'+k+n+'">'+l+'</label><input id="b_'+k+n+'" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="'+ribuan(v)+'" oninput="setB('+n+',\''+k+'\',this)"></div>';
-  return B.map((i,n)=>'<div class="item-beli"><div class="kepala-item"><span class="cart-thumb">'+gambarBarang(i.id,'📦')+'</span><b>'+E(i.nama)+'</b><button type="button" class="btn x" onclick="hapusBarisBeli('+n+')">Hapus</button></div><div class="isian">'+J(n,'qty','JUMLAH DIBAYAR',i.qty)+J(n,'bss','BSS (GRATIS)',i.bss||'')+U(n,'sampai','HARGA SUPPLIER',i.sampai)+U(n,'ongkir','ONGKIR / UNIT',i.ongkir)+U(n,'bongkar','BONGKAR / UNIT',i.bongkar)+'</div><div class="hasil" id="bh'+n+'">'+hasilBaris(i)+'</div></div>').join('')+
+  return B.map((i,n)=>'<div class="item-beli"><div class="kepala-item" data-fb="'+E(i.id)+'"><button type="button" class="cart-thumb" aria-label="Foto produk" onclick="ketukFotoB(\''+i.id+'\')">'+gambarBarang(i.id,'📷')+'</button><b>'+E(i.nama)+'<button type="button" class="tf" '+(FOTO_KIRIM.has(fotoIdB(i.id))?'disabled ':'')+'onclick="fotoBarangB(\''+i.id+'\')">'+tombolFotoB(i.id)+'</button></b><button type="button" class="btn x" onclick="hapusBarisBeli('+n+')">Hapus</button></div><div class="isian">'+J(n,'qty','JUMLAH DIBAYAR',i.qty)+J(n,'bss','BSS (GRATIS)',i.bss||'')+U(n,'sampai','HARGA SUPPLIER',i.sampai)+U(n,'ongkir','ONGKIR / UNIT',i.ongkir)+U(n,'bongkar','BONGKAR / UNIT',i.bongkar)+'</div><div class="hasil" id="bh'+n+'">'+hasilBaris(i)+'</div></div>').join('')+
   '<details class="bagi-biaya"'+(BAGI.buka?' open':'')+' ontoggle="BAGI.buka=this.open"><summary>Punya total ongkir atau bongkar satu kiriman? Bagi otomatis</summary><div class="isian"><div class="sjf"><label for="bagi_o">TOTAL ONGKIR</label><input id="bagi_o" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="'+ribuan(BAGI.o)+'" oninput="liveRibuan(this);BAGI.o=angka(this.value);gambarTotalBeli()"></div><div class="sjf"><label for="bagi_b">TOTAL BONGKAR</label><input id="bagi_b" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="'+ribuan(BAGI.b)+'" oninput="liveRibuan(this);BAGI.b=angka(this.value);gambarTotalBeli()"></div><button type="button" class="btn" onclick="bagiBiaya()">Bagi Rata</button></div><p class="ket-lap" id="bagiKet">'+ketBagi()+'</p></details>';
 }
 const BAGI={o:0,b:0,buka:false}, ketBagi=()=>{ const u=sum(B,i=>+i.qty||0); return u&&(BAGI.o||BAGI.b)?'Dibagi ke '+u+' unit: '+[BAGI.o&&'ongkir '+R(Math.round(BAGI.o/u)),BAGI.b&&'bongkar '+R(Math.round(BAGI.b/u))].filter(Boolean).join(', ')+' per unit. Setelah itu masih bisa diubah per barang.':'Dibagi sama rata ke setiap unit yang dibayar. Unit BSS tidak ikut.'; };
@@ -2071,11 +2111,11 @@ function isiBayar(){
 }
 function gambarBayar(){ const k=document.getElementById('bayarBeli'); if(k) k.innerHTML=isiBayar(); }
 P.beli=()=>{
-  const F=(l,h,c)=>'<div class="sjf '+(c||'')+'"><label>'+l+'</label>'+h+'</div>', U=k=>'<input type="text" inputmode="numeric" placeholder="0" value="'+ribuan(V[k])+'" oninput="liveRibuan(this);V.'+k+'=angka(this.value);gambarTotalBeli()">'; setTimeout(saranBeli);
+  const F=(l,h,c)=>'<div class="sjf '+(c||'')+'"><label>'+l+'</label>'+h+'</div>', U=k=>'<input type="text" inputmode="numeric" placeholder="0" value="'+ribuan(V[k])+'" oninput="liveRibuan(this);V.'+k+'=angka(this.value);gambarTotalBeli()">'; setTimeout(()=>{ saranBeli(); gambarPilihBeli(); });
   return '<div class="layout beli-baru'+(V.id?' mengubah':'')+'" id="kartuBeli"><section><div class="card"><h3>'+(V.id?'Ubah Pembelian'+(V.faktur?' '+E(V.faktur):''):'Pembelian dari Supplier')+'</h3><div class="kisi">'+
     F('SUPPLIER','<input data-pilih="Supplier" autocomplete="off" placeholder="Ketik atau pilih supplier" value="'+E(V.supplier)+'" oninput="V.supplier=this.value" onchange="V.supplier=this.value;saranBeli()" onblur="setTimeout(saranBeli,200)">','sup')+
     F('NO. FAKTUR (OPSIONAL)','<input value="'+E(V.faktur)+'" placeholder="Contoh: INV-00123" autocomplete="off" oninput="V.faktur=this.value">')+F('TANGGAL FAKTUR','<input type="date" value="'+E(V.tgl)+'" onchange="V.tgl=this.value;gambarBayar()">')+'</div></div>'+
-  '<div class="card"><div class="cari-produk"><span class="kaca">⌕</span><input id="cariBeli" type="search" autocomplete="off" placeholder="Ketik nama barang untuk menambah..." oninput="cariBeli(this.value)" onfocus="cariBeli(this.value)" onblur="document.getElementById(\'hasilBeli\').hidden=true" onkeydown="tombolCari(event)"><div id="hasilBeli" class="hasil-cari" hidden></div></div><div class="pil-beli saran" id="saranBeli"></div><div id="isiBeli">'+isiBeli()+'</div></div></section>'+
+  '<div class="card"><div class="cari-produk"><span class="kaca">⌕</span><input id="cariBeli" type="search" autocomplete="off" placeholder="Ketik nama barang untuk menambah..." oninput="cariBeli(this.value)" onfocus="cariBeli(this.value)" onblur="document.getElementById(\'hasilBeli\').hidden=true" onkeydown="tombolCari(event)"><div id="hasilBeli" class="hasil-cari" hidden></div></div><div class="filter-kasir" id="filterBeli" style="margin:12px 0 0">'+isiFilterBeli()+'</div><div id="pilihBeli"></div><div class="pil-beli saran" id="saranBeli"></div><div id="isiBeli">'+isiBeli()+'</div></div></section>'+
   '<aside class="card"><h3>Pembayaran</h3><div id="bayarBeli">'+isiBayar()+'</div>'+F('POTONGAN HARGA (RP)',U('potongan'))+(V.id&&V.ongkir_lama?F('ONGKIR DI FAKTUR SUPPLIER (RP)',U('ongkir')):'')+
   (V.id?'<p class="ket-lap">Foto faktur diganti lewat tombol Rincian.</p>':'<button type="button" class="ubah-foto" onclick="fotoFakturBaru()"><span class="foto-kecil" id="fotoFaktur">'+(V.foto?'<img src="'+V.foto+'" alt="">':'📷')+'</span><span>Foto faktur (opsional)<br><small style="color:var(--muted)">Hanya bisa dilihat pemilik</small></span></button>')+
   '<div class="ringkas" id="totalBeli">'+teksTotalBeli()+'</div><button class="btn utama" id="btnBeli" onclick="simpanBeli()">'+(V.id?'Simpan Perubahan':'Simpan & Tambah Stok')+'</button>'+(V.id?'<button class="btn o utama" onclick="batalUbahBeli()">Batal</button>':'')+'</aside></div>';
