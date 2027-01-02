@@ -103,6 +103,7 @@ body.cek>:not(#cek){display:none!important}#cek{min-height:100vh;padding:24px 16
 @media(max-width:1180px){.layout.beli-baru{grid-template-columns:minmax(0,1fr)}.beli-baru aside{position:static}}@media(max-width:520px){.beli-baru .isian{grid-template-columns:1fr 1fr}.item-beli .isian>:nth-child(3){grid-column:1/-1}.bagi-biaya .isian .btn{grid-column:1/-1}.beli-baru .sup{grid-column:1/-1}}
 #pilihBeli:not(:empty){margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}#pilihBeli .atas{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px}#pilihBeli .atas .btn{padding:6px 12px;font-size:12px}#pilihBeli .isi{max-height:300px;overflow-y:auto}#pilihBeli .isi p{margin:8px 0;color:var(--muted);font-size:13px}#pilihBeli .isi button{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:12px;align-items:center;width:100%;text-align:left;background:none;border-bottom:1px solid #f3eee6;padding:9px 4px;font-size:13.5px;color:var(--ink)}#pilihBeli .isi button:hover{background:#f8f3ea}#pilihBeli .isi span{overflow-wrap:anywhere}#pilihBeli .isi small{color:var(--muted)}#pilihBeli .isi i{font-style:normal;font-weight:700;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--navy);color:#fff}#pilihBeli .ada i{background:#23785b}
 .kepala-item button.cart-thumb{padding:0;cursor:pointer}.kepala-item .tf{display:block;background:none;color:var(--wood);font-size:12px;font-weight:600;padding:5px 8px 5px 0}
+#ketTgl:not(:empty){display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdf3dc;color:#7a5a16;font-size:12px}#ketTgl button{flex:none;background:none;color:var(--red);font-weight:700;font-size:12px;padding:4px}
 .ket-lap{color:var(--muted);font-size:12px;margin:10px 0 0}
 .dok-pre{max-height:46vh;overflow:auto;background:#e4ded4;border:1px solid var(--line);border-radius:10px}
 .pesan{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.pesan aside{position:sticky;top:12px;margin:0}@media(max-width:1100px){.pesan{grid-template-columns:minmax(0,1fr)}.pesan aside{position:static}}.ket-ps{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:2px;white-space:normal}.ket-inp{display:block;width:100%;max-width:260px;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:13px;box-sizing:border-box}.pesan .tp select,.pesan .tp td>input{padding:7px;border:1px solid var(--line);border-radius:7px;background:#fff}.pesan .tp select+input{display:block;margin-top:6px}.lbl{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:700}.lbl.siap{background:#dff3e6;color:#17663b}.lbl.inden{background:#fdebc8;color:#7a4b00}.dipesan{display:block;font-size:11px;font-weight:700;color:#946f00;white-space:nowrap}.dari-pesanan{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff6dc;border:1px solid #f0d58c;border-radius:9px;padding:9px 12px;margin:10px 14px 0;font-size:12.5px}.dari-pesanan button,.tl{background:none;color:var(--wood);font-size:12px;font-weight:700}.tl.x{color:var(--red)}.baris-sb{border-top:1px solid var(--line);padding:12px 0}.baris-sb .kisi{margin-top:8px}
@@ -1223,14 +1224,14 @@ function renderKasir(hanyaDaftar){
   const h=
   '<div class="layout"><section><div class="section-head"><h2>Pilih Produk</h2><span>'+list.length+' produk</span></div><div class="toolbar"><div class="search"><input placeholder="Cari nama, ukuran, merk, atau kode..." value="'+E(Q)+'" oninput="Q=this.value;kasirHal=1;renderKasir(true)"></div></div><div class="filter-kasir"><div class="sjf"><label for="fKat">KATEGORI</label><select id="fKat" class="'+(cat?'aktif':'')+'" onchange="setCat(this.value)">'+opsiFilter(DB.Produk,'kategori',cat,'Semua kategori')+'</select><label class="cek ada-foto"><input type="checkbox" '+(adaFoto?'checked':'')+' onchange="setAdaFoto(this.checked)"> <span>Hanya yang ada foto ('+angkaId(sekat.filter(p=>(!mrk||kunciFilter(p.merk)===mrk)&&indukBss(p).foto).length)+')</span></label></div><div class="sjf"><label for="fMerk">MERK</label><select id="fMerk" class="'+(mrk?'aktif':'')+'" onchange="setMerk(this.value)">'+opsiFilter(sekat,'merk',mrk,'Semua merk')+'</select></div></div><div class="products card">'+prods+'</div></section>'+
   '<aside class="cart"><div class="cart-head"><div><h2>Keranjang</h2><small>'+C.reduce((s,i)=>s+i.qty,0)+' item</small></div><button class="clear" onclick="clearCart()">Hapus semua</button></div>'+
-  '<div class="customer"><label>NAMA PELANGGAN</label><input data-pilih="Pelanggan" autocomplete="off" placeholder="Ketik atau pilih pelanggan (opsional)" value="'+E(K.pelanggan)+'" oninput="K.pelanggan=this.value" onchange="K.pelanggan=this.value"></div>'+
+  '<div class="customer"><label>NAMA PELANGGAN</label><input data-pilih="Pelanggan" autocomplete="off" placeholder="Ketik atau pilih pelanggan (opsional)" value="'+E(K.pelanggan)+'" oninput="K.pelanggan=this.value" onchange="K.pelanggan=this.value">'+(bos()?'<label for="kTgl" style="margin-top:10px">TANGGAL PENJUALAN</label><input type="date" id="kTgl" max="'+today()+'" value="'+E(tglJual())+'" onchange="setTglJual(this.value)"><div id="ketTgl">'+isiKetTgl()+'</div>':'')+'</div>'+
   (K.pesanan?'<div class="dari-pesanan"><span>📋 Pesanan <b>'+E(K.no_pesanan)+'</b></span><button type="button" onclick="lepasPesanan()">Tidak jadi</button></div>':'')+'<div class="cart-items">'+cartHtml+'</div><div class="summary"><div class="sum-row"><span>Subtotal</span><strong>'+R(sub)+'</strong></div>'+
   '<div class="discount-row"><input type="text" inputmode="numeric" placeholder="Diskon (Rp)" value="'+ribuan(K.diskon)+'" oninput="liveRibuan(this)" onchange="K.diskon=angka(this.value);renderKasir()"></div>'+
   '<div class="sum-row"><span>Diskon</span><strong>'+R(disc)+'</strong></div>'+(ongkir?'<div class="sum-row"><span>Ongkos kirim</span><strong>'+R(ongkir)+'</strong></div>':'')+'<div class="sum-row total"><span>Total</span><strong>'+R(tot)+'</strong></div>'+(K.pesanan?'<div class="sum-row"><span>DP sudah diterima</span><strong>−'+R(dp)+'</strong></div><div class="sum-row"><span><b>Sisa yang dibayar</b></span><strong style="color:var(--red)">'+R(sisa)+'</strong></div>':'')+'</div>'+
-  '<div class="pay">'+(bos()?'<label>PEMBAYARAN</label><select onchange="K.status=this.value;renderKasir()">'+['Lunas','Belum lunas'].map(m=>'<option value="'+m+'" '+((K.status||'Lunas')===m?'selected':'')+'>'+(m==='Lunas'?'Lunas':'Belum lunas (tempo / DP)')+'</option>').join('')+'</select>'+(tempo?'<label>JATUH TEMPO</label><input type="date" id="kTempo" min="'+today()+'" value="'+E(K.jatuh_tempo||'')+'" onchange="K.jatuh_tempo=this.value" style="width:100%;padding:9px;margin-bottom:11px;border:1px solid var(--line);border-radius:8px">':''):'')+'<label>METODE PEMBAYARAN'+(tempo?' DP':'')+'</label><select onchange="K.metode=this.value">'+['Tunai','Transfer','QRIS','Debit/Kredit'].map(m=>'<option '+(K.metode===m?'selected':'')+'>'+m+'</option>').join('')+'</select>'+
+  '<div class="pay">'+(bos()?'<label>PEMBAYARAN</label><select onchange="K.status=this.value;renderKasir()">'+['Lunas','Belum lunas'].map(m=>'<option value="'+m+'" '+((K.status||'Lunas')===m?'selected':'')+'>'+(m==='Lunas'?'Lunas':'Belum lunas (tempo / DP)')+'</option>').join('')+'</select>'+(tempo?'<label>JATUH TEMPO</label><input type="date" id="kTempo" min="'+tglJual()+'" value="'+E(K.jatuh_tempo||'')+'" onchange="K.jatuh_tempo=this.value" style="width:100%;padding:9px;margin-bottom:11px;border:1px solid var(--line);border-radius:8px">':''):'')+'<label>METODE PEMBAYARAN'+(tempo?' DP':'')+'</label><select onchange="K.metode=this.value">'+['Tunai','Transfer','QRIS','Debit/Kredit'].map(m=>'<option '+(K.metode===m?'selected':'')+'>'+m+'</option>').join('')+'</select>'+
   '<div style="margin-bottom:10px"><input type="text" inputmode="numeric" placeholder="'+(tempo?(K.pesanan?'Dibayar sekarang (boleh kosong)':'DP diterima (boleh kosong)'):'Uang diterima')+'" value="'+ribuan(K.bayar)+'" oninput="liveRibuan(this)" onchange="K.bayar=angka(this.value);renderKasir()" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px"></div>'+
   (tempo?'<div class="sum-row" style="margin-bottom:10px"><span>Sisa tagihan</span><strong>'+R(Math.max(sisa-(+K.bayar||0),0))+'</strong></div>':K.bayar?'<div class="sum-row" style="margin-bottom:10px"><span>Kembalian</span><strong>'+R(Math.max(K.bayar-sisa,0))+'</strong></div>':'')+
-  '</div><div class="cart-bayar"><button class="checkout" onclick="checkout()" '+(C.length?'':'disabled')+'>Proses Pembayaran →</button></div></aside></div>'+
+  '</div><div class="cart-bayar"><button class="checkout" onclick="checkout()" '+(C.length?'':'disabled')+'>'+teksBayar()+'</button></div></aside></div>'+
   '<button class="bar-keranjang" onclick="document.querySelector(\'.cart\').scrollIntoView({behavior:\'smooth\'})"><span>🛒 '+C.reduce((s,i)=>s+i.qty,0)+' item · '+R(tot)+'</span><span>Lihat & Bayar ↓</span></button>';
   const gbr=simpanGambar();
   if(!hanyaDaftar){
@@ -1281,25 +1282,40 @@ function chgQty(n,d){const i=C[n];if(!i)return;const p=DB.Produk.find(x=>x.id===
 async function clearCart(){if(!C.length)return;if(!await tanya('Hapus semua '+C.length+' barang dari keranjang?'))return;C=[];if(K.pesanan)K=K_BARU();else K.diskon=0;renderKasir()}
 function lepasPesanan(){ C=[]; K=K_BARU(); go('pesanan'); }
 
+// Tanggal penjualan: biasanya hari ini. Pemilik boleh memundurkannya untuk penjualan yang lupa dicatat.
+const tglJual=()=>bos()&&K.tgl?K.tgl:today();
+function salahTglJual(t,psn){   // '' = boleh dipakai
+  if(!/^20\d\d-\d\d-\d\d$/.test(t)) return 'Tanggal penjualan belum benar. Periksa lagi tahunnya.';
+  if(t>today()) return 'Tanggal penjualan tidak boleh setelah hari ini';
+  const dp=psn?cicil(psn).map(c=>normTgl(c.tgl)||'').sort().pop()||'':'';
+  return dp&&t<dp?'Tanggal penjualan tidak boleh sebelum DP pesanan diterima, yaitu '+sjTgl(dp):'';
+}
+const isiKetTgl=()=>tglJual()===today()?'':salahTglJual(tglJual())?'<span>⚠ '+E(salahTglJual(tglJual()))+'</span>':'<span>Dicatat sebagai penjualan <b>'+E(sjTgl(tglJual()))+'</b></span><button type="button" onclick="K.tgl=\'\';renderKasir()">Hari ini</button>';
+const teksBayar=()=>'Proses Pembayaran'+(tglJual()===today()||salahTglJual(tglJual())?'':' ('+tglTabel(tglJual())+')')+' →';
+function setTglJual(v){   // layar tidak digambar ulang, supaya tanggal bisa diketik sampai selesai
+  K.tgl=!v||v===today()?'':v; const k=document.getElementById('ketTgl'), b=document.querySelector('.checkout'), t=document.getElementById('kTempo');
+  if(k) k.innerHTML=isiKetTgl(); if(b) b.textContent=teksBayar(); if(t) t.min=tglJual();
+}
 async function checkout(){   // satu proses bayar pada satu waktu: klik ganda tidak boleh mencatat dua transaksi
   if(window._bayar) return; window._bayar=true;
   const b=document.querySelector('.checkout'); if(b){b.disabled=true;b.textContent='Memproses...'}
   try{ await prosesBayar(); }finally{ window._bayar=false; if(cur==='kasir'&&document.querySelector('.checkout')) renderKasir(); }
 }
 const batasWaktu=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};   // sinyal lemah: jangan menunggu tanpa akhir
-const capKeranjang=()=>JSON.stringify([C.map(i=>[i.id,i.qty,i.harga]),K.diskon,K.bayar,K.status,K.jatuh_tempo]);
+const capKeranjang=()=>JSON.stringify([tglJual(),C.map(i=>[i.id,i.qty,i.harga]),K.diskon,K.bayar,K.status,K.jatuh_tempo]);
 async function prosesBayar(){
   if(!C.length)return;
   const cap=capKeranjang();
   for(const i of C){const p=DB.Produk.find(x=>x.id===i.id);if(!p||tersedia(p,K.pesanan)<i.qty)return alert('Stok '+i.nama+' tidak cukup'+(p&&p.stok>=i.qty?', sebagian sudah dipesan pelanggan lain':''))}
   const psn=K.pesanan?DB.Pesanan.find(x=>x.id===K.pesanan):null; if(K.pesanan&&(!psn||psn.status!=='Aktif')) return alert('Pesanan '+K.no_pesanan+' sudah selesai, dibatalkan, atau dihapus. Kosongkan keranjang ini.');
   if(C.some(i=>!(i.harga>0))) return alert('Isi harga jual semua barang');
+  const tgl=tglJual(), salahTgl=salahTglJual(tgl,psn); if(salahTgl) return alert(salahTgl);
   const {sub,disc,ongkir,tot,dp,sisa}=hitungK();
   if(dp>tot) return alert('DP '+R(dp)+' melebihi total '+R(tot)+'. Periksa lagi barang dan harganya.');
   const tempo=bos()&&K.status==='Belum lunas';
   if(tempo){
     if(!K.pelanggan.trim()||K.pelanggan.trim().toLowerCase()==='umum') return alert('Isi nama pelanggan untuk penjualan tempo');
-    if(!K.jatuh_tempo||K.jatuh_tempo<today()) return alert('Isi tanggal jatuh tempo, minimal hari ini');
+    if(!K.jatuh_tempo||K.jatuh_tempo<tgl) return alert('Isi tanggal jatuh tempo, minimal '+(tgl===today()?'hari ini':sjTgl(tgl)));
     if(+K.bayar>=sisa) return alert('DP sudah menutup total. Pilih pembayaran Lunas.');
   }else if(K.bayar&&+K.bayar<sisa) return alert('Uang diterima kurang '+R(sisa-K.bayar));
   // Harga EFEKTIF per barang setelah diskon nota dialokasikan proporsional ke tiap baris --
@@ -1331,10 +1347,11 @@ async function prosesBayar(){
     if(!await tanya('Harga '+daftar+' (setelah diskon) lebih murah dari harga beli.\nMohon konsultasikan ke pemilik.\n\nLanjutkan transaksi?')) return;
   }
   if(capKeranjang()!==cap) return alert('Keranjang berubah saat diproses. Periksa lagi lalu tekan bayar.');
-  const t={id:uid(),no:'INV-'+today().replace(/-/g,'')+'-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'-'+uid().slice(-3).toUpperCase(),tgl:today(),pelanggan:canonNama('Pelanggan',K.pelanggan)||'Umum',items:C.map(({kode_harga,...i})=>{const p=DB.Produk.find(x=>x.id===i.id),a=ambilLot(p,i.qty);if(!a.length)return i;const r={...i,kode_lot:teksLot(p,i.qty)};if(bos())r.modal=sum(a,l=>l.n*(l.bss?0:l.modal||+p.harga_beli||0))/i.qty;return r}),diskon:disc,total:tot,metode:K.metode,kasir:namaKasir(),bayar:dp+(tempo?(+K.bayar||0):(+K.bayar||sisa)),...(psn?{ongkir,dp,pesanan:psn.id}:{}),...(tempo?{status:'Belum lunas',jatuh_tempo:K.jatuh_tempo,tgl_lunas:'',cicilan:[]}:{})};
+  const t={id:uid(),no:'INV-'+tgl.replace(/-/g,'')+'-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'-'+uid().slice(-3).toUpperCase(),tgl,pelanggan:canonNama('Pelanggan',K.pelanggan)||'Umum',items:C.map(({kode_harga,...i})=>{const p=DB.Produk.find(x=>x.id===i.id),a=ambilLot(p,i.qty);if(!a.length)return i;const r={...i,kode_lot:teksLot(p,i.qty)};if(bos())r.modal=sum(a,l=>l.n*(l.bss?0:l.modal||+p.harga_beli||0))/i.qty;return r}),diskon:disc,total:tot,metode:K.metode,kasir:namaKasir(),bayar:dp+(tempo?(+K.bayar||0):(+K.bayar||sisa)),...(psn?{ongkir,dp,pesanan:psn.id}:{}),...(tempo?{status:'Belum lunas',jatuh_tempo:K.jatuh_tempo,tgl_lunas:'',cicilan:[]}:{})};
   C.forEach(i=>{const p=DB.Produk.find(x=>x.id===i.id);if(p)p.stok-=i.qty});
   if(psn){ psn.status='Selesai'; psn.jual_id=t.id; }
   DB.Penjualan.push(t);sync('Penjualan');if(psn)sync('Pesanan');sync('Produk');ensureMitra('Pelanggan',t.pelanggan);
+  if(t.tgl<RD1){ RD1=t.tgl; riwHal=1; }   // supaya langsung terlihat di Riwayat Penjualan
   lastReceipt=t;
   tampilkanSukses(t);
   document.getElementById('modal').classList.add('show');
@@ -1345,7 +1362,7 @@ function tampilkanSukses(t){
   const kembali=Math.max((+t.bayar||0)-t.total,0), tempo=belumLunas(t);
   document.querySelector('.success-card h2').textContent=tempo?'Penjualan Tempo Tercatat':'Pembayaran Diterima!';
   document.querySelector('.success-kembali').style.display=tempo?'none':'';
-  document.getElementById('receiptNo').innerHTML=t.no+'<br><b>'+E(t.pelanggan)+'</b> · '+jamSingkat();
+  document.getElementById('receiptNo').innerHTML=t.no+'<br><b>'+E(t.pelanggan)+'</b> · '+(t.tgl===today()?jamSingkat():E(sjTgl(t.tgl)));
   document.getElementById('receiptRows').innerHTML=
     '<div class="success-row"><span>Total Belanja</span><b>'+R(t.total)+'</b></div>'+
     (tempo?'<div class="success-row"><span>Sudah Dibayar</span><b>'+R(t.bayar)+'</b></div><div class="success-row"><span>Sisa Tagihan</span><b style="color:var(--red)">'+R(sisaTagihan(t))+'</b></div><div class="success-row"><span>Jatuh Tempo</span><b>'+E(sjTgl(t.jatuh_tempo))+'</b></div>':(+t.dp?'<div class="success-row"><span>DP Pesanan</span><b>'+R(t.dp)+'</b></div>':'')+(t.metode==='Tunai'?'<div class="success-row"><span>Tunai Diterima</span><b>'+R(t.bayar-(+t.dp||0))+'</b></div>':'<div class="success-row"><span>Metode Bayar</span><b>'+E(t.metode)+'</b></div>'))+
@@ -2900,6 +2917,7 @@ function editJualForm(){
   const rows=EJ.items.map((i,n)=>'<tr><td>'+E(i.nama)+'<td><input type="number" min="0" value="'+i.qty+'" style="width:70px" onchange="ejQty('+n+',this.value)"><td><input type="text" inputmode="numeric" value="'+ribuan(i.harga)+'" oninput="liveRibuan(this)" style="width:120px;max-width:100%;box-sizing:border-box" onchange="ejHarga('+n+',this.value)"><td class="right">'+R(i.qty*i.harga)+'<td><button class="btn x" onclick="ejHapusItem('+n+')">Hapus baris</button></tr>').join('')||'<tr><td colspan="5" style="color:var(--muted)">Semua barang dihapus dari transaksi ini.</td></tr>';
   return '<div class="card" id="kartuUbahJual" style="border-color:#e6c178;background:#fffdf5"><h3>Ubah Transaksi '+E(EJ.no)+'</h3><p style="color:var(--muted);font-size:12px;margin:0 0 10px">Perbaiki data yang salah lalu Simpan. Stok ikut disesuaikan.</p>'+
   (EJ.jatuh_tempo?'<div class="row"><div class="sjf"><label>JATUH TEMPO</label><input type="date" value="'+E(EJ.jatuh_tempo)+'" onchange="ejSet(\'jatuh_tempo\',this.value)"></div><div class="sjf"><label>DP (RP), TIDAK TERMASUK CICILAN</label><input type="text" inputmode="numeric" placeholder="0" value="'+ribuan(EJ.bayar)+'" oninput="liveRibuan(this)" onchange="ejSet(\'bayar\',angka(this.value))"></div></div>':'')+
+  '<div class="row"><div class="sjf"><label for="ejTgl">TANGGAL PENJUALAN</label><input type="date" id="ejTgl" max="'+today()+'" value="'+E(EJ.tgl)+'" onchange="EJ.tgl=this.value"></div></div>'+
   '<div class="row"><input data-pilih="Pelanggan" autocomplete="off" placeholder="Nama pelanggan" value="'+E(EJ.pelanggan)+'" onchange="ejSet(\'pelanggan\',this.value)"><select onchange="ejSet(\'metode\',this.value)">'+['Tunai','Transfer','QRIS','Debit/Kredit'].map(m=>'<option '+(EJ.metode===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div>'+
   '<div class="row"><input type="text" inputmode="numeric" placeholder="Diskon (Rp)" value="'+ribuan(EJ.diskon)+'" oninput="liveRibuan(this)" onchange="ejSet(\'diskon\',angka(this.value))">'+(EJ.ongkir===undefined?'':'<input type="text" inputmode="numeric" placeholder="Ongkos kirim (Rp)" value="'+ribuan(EJ.ongkir)+'" oninput="liveRibuan(this)" onchange="ejSet(\'ongkir\',angka(this.value))">')+(EJ.jatuh_tempo?'':'<input type="text" inputmode="numeric" placeholder="Uang diterima" value="'+ribuan(EJ.bayar)+'" oninput="liveRibuan(this)" onchange="ejSet(\'bayar\',angka(this.value))">')+'</div>'+
   '<div class="table-wrap"><table><tr><th>Barang<th>Qty<th>Harga<th class="right">Subtotal<th></tr>'+rows+'</table></div>'+
@@ -2910,7 +2928,11 @@ async function simpanEditJual(){
   if(!EJ.items.length) return alert('Transaksi harus memiliki minimal satu barang. Untuk membatalkan semuanya, pakai tombol Hapus di daftar transaksi.');
   if(EJ.items.some(i=>!(i.qty>0)||!(i.harga>0))) return alert('Jumlah dan harga setiap barang harus lebih dari 0');
   const asli=DB.Penjualan.find(v=>v.id===EJ.id); if(!asli) return;
-  if(asli.jatuh_tempo&&(!EJ.jatuh_tempo||EJ.jatuh_tempo<asli.tgl)) return alert('Jatuh tempo tidak boleh kosong atau sebelum tanggal transaksi');
+  if(asli.jatuh_tempo&&(!EJ.jatuh_tempo||EJ.jatuh_tempo<EJ.tgl)) return alert('Jatuh tempo tidak boleh kosong atau sebelum tanggal transaksi');
+  if(EJ.tgl!==asli.tgl){
+    const s=salahTglJual(EJ.tgl,asli.pesanan&&DB.Pesanan.find(v=>v.id===asli.pesanan)), c=cicil(asli).map(v=>normTgl(v.tgl)||'').filter(Boolean).sort()[0]; if(s) return alert(s);
+    if(c&&EJ.tgl>c) return alert('Tanggal penjualan tidak boleh setelah cicilan pertama, yaitu '+sjTgl(c));
+  }
   const delta={};
   asli.items.forEach(i=>delta[i.id]=(delta[i.id]||0)+(+i.qty||0));
   EJ.items.forEach(i=>delta[i.id]=(delta[i.id]||0)-(+i.qty||0));
@@ -2923,6 +2945,7 @@ async function simpanEditJual(){
   const sub=sum(EJ.items,i=>i.qty*i.harga), disc=Math.min(sub,Math.max(0,+EJ.diskon||0)), tot=sub-disc+(+EJ.ongkir||0);
   if(+EJ.dp>tot) return alert('Total tidak boleh kurang dari DP pesanan '+R(EJ.dp));
   if(asli.ongkir!==undefined||+EJ.ongkir) asli.ongkir=+EJ.ongkir||0;
+  if(EJ.tgl!==asli.tgl){ asli.tgl=EJ.tgl; if(asli.tgl<RD1) RD1=asli.tgl; }
   asli.pelanggan=canonNama('Pelanggan',EJ.pelanggan)||'Umum'; asli.metode=EJ.metode;
   asli.bayar=asli.jatuh_tempo?(+EJ.bayar||0):(+EJ.bayar||tot); asli.diskon=disc; asli.total=tot; asli.items=EJ.items.map(i=>({...i}));
   if(asli.jatuh_tempo){ asli.jatuh_tempo=EJ.jatuh_tempo; sesuaikanLunas(asli); }   // sisa tagihan ikut berubah
@@ -3932,13 +3955,24 @@ P.errorlog=()=>{
 // ===== Sesi & Perangkat Aktif (dev) =====
 let SESIAKTIF=[],SESIAKTIF_ST='idle',SESIAKTIF_KINI=0;   // memakai jam server, supaya jam perangkat yang meleset tidak berpengaruh
 const lamaLalu=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'baru saja':m<60?m+' menit lalu':m<1440?Math.floor(m/60)+' jam lalu':Math.floor(m/1440)+' hari lalu'};
+let SESIAKTIF_NO=0,SESIAKTIF_ERR='';
 async function loadSesiAktif(){
   if(!S.url){SESIAKTIF_ST='nourl';sesiaktifRender();return}
-  try{
-    const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'bacaSesiAktif'})})).json();
-    if(j.status==='denied'){SESIAKTIF_ST='denied';sesiaktifRender();return}
-    SESIAKTIF=Array.isArray(j.rows)?j.rows:[]; SESIAKTIF_KINI=+j.kini||Date.now(); SESIAKTIF_ST='ok';
-  }catch(e){SESIAKTIF_ST='err'}
+  const no=++SESIAKTIF_NO, usang=()=>no!==SESIAKTIF_NO;   // jawaban permintaan lama diabaikan
+  for(let coba=1;;coba++){
+    const batal=new AbortController(), jam=setTimeout(()=>batal.abort(),25000);
+    try{
+      const j=await (await fetch(S.url,{method:'POST',body:JSON.stringify({action:'bacaSesiAktif'}),signal:batal.signal})).json();
+      if(usang()) return;
+      if(j.status==='denied'){SESIAKTIF_ST='denied';break}
+      if(j.status!=='ok'||!Array.isArray(j.rows)) throw new Error('tolak');
+      SESIAKTIF=j.rows; SESIAKTIF_KINI=+j.kini||Date.now(); SESIAKTIF_ST='ok'; break;
+    }catch(e){
+      if(usang()) return;
+      if(coba<2&&navigator.onLine&&cur==='sesiaktif'){ await new Promise(r=>setTimeout(r,1500)); if(usang()) return; continue; }
+      SESIAKTIF_ERR=!navigator.onLine?'Perangkat ini sedang offline. Sambungkan internet, lalu coba lagi.':batal.signal.aborted?'Server terlalu lama menjawab. Tunggu sebentar, lalu coba lagi.':'Server belum bisa dihubungi atau sedang sibuk. Tunggu sebentar, lalu coba lagi.'; SESIAKTIF_ST='err'; break;
+    }finally{ clearTimeout(jam); }
+  }
   sesiaktifRender();
 }
 function sesiaktifRender(){ if(cur==='sesiaktif'&&window.CURRENT) document.getElementById('view').innerHTML=P.sesiaktif(); }
@@ -3954,10 +3988,11 @@ P.sesiaktif=()=>{
   if(!bos()) return '<div class="card">Halaman ini tidak tersedia.</div>';
   if(SESIAKTIF_ST==='idle'){SESIAKTIF_ST='loading';loadSesiAktif()}
   const head='<div class="row" style="align-items:center;margin-bottom:12px"><div style="flex:1;color:var(--muted);font-size:12px"><b>Sedang aktif</b>: terhubung dalam 10 menit terakhir. <b>Offline, belum logout</b>: aplikasinya ditutup, layarnya mati, atau tanpa internet. Login berakhir sendiri setelah 7 hari tidak terhubung. Satu akun hanya untuk satu perangkat.</div><button class="btn o" style="flex:none" onclick="SESIAKTIF_ST=\'idle\';sesiaktifRender()">↻ Muat ulang</button></div>';
-  if(SESIAKTIF_ST==='loading') return head+'<div class="card" style="color:var(--muted)">Memuat sesi aktif...</div>';
+  if(SESIAKTIF_ST==='loading'&&!SESIAKTIF.length) return head+'<div class="card" style="color:var(--muted)">Memuat sesi aktif...</div>';
   if(SESIAKTIF_ST==='nourl') return head+'<div class="card">URL server belum diatur.</div>';
   if(SESIAKTIF_ST==='denied') return head+'<div class="card">Tidak diizinkan melihat halaman ini.</div>';
-  const warn=SESIAKTIF_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5">Gagal mengambil data dari server.</div>':'';
+  const warn=SESIAKTIF_ST==='err'?'<div class="card" style="border-color:#e8b4b8;background:#fff5f5;margin-bottom:12px"><b>Sesi belum bisa dimuat.</b> '+E(SESIAKTIF_ERR)+(SESIAKTIF.length?' Daftar di bawah adalah data terakhir.':'')+'</div>':SESIAKTIF_ST==='loading'?'<p style="color:var(--muted);font-size:12px;margin:0 0 10px">Memperbarui daftar...</p>':'';
+  if(SESIAKTIF_ST==='err'&&!SESIAKTIF.length) return head+warn;
   const rows=SESIAKTIF.map(x=>{
     const ini=x.id===window.CURRENT.id, aktif=SESIAKTIF_KINI-x.waktu<10*60000;
     return '<tr><td class="nm">'+E(x.nama||'-')+(ini?' <span class="lot dulu">Akun Anda</span>':'')+'<br><span style="color:var(--muted);font-size:11px;font-weight:400">'+E(x.username||'')+' · '+E(x.role||'')+'</span><td data-l="Perangkat">'+E(x.info||'-')+'<td data-l="Terakhir Aktif">'+E(fmtWaktu(x.waktu))+' ('+lamaLalu(SESIAKTIF_KINI-x.waktu)+')<br><small style="font-weight:700;color:'+(aktif?'var(--green)">Sedang aktif':'#b7791f">Offline, belum logout')+'</small><td class="aksi-tp">'+(ini?'':'<div class="tbl"><button class="btn x" data-id="'+E(x.id)+'" data-nama="'+E(x.nama||x.username||'')+'" onclick="paksaLogoutPerangkat(this.dataset.id,this.dataset.nama)">Paksa Logout</button></div>')+'</tr>';
